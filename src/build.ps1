@@ -1,3 +1,4 @@
+param([switch]$Setup)
 $ErrorActionPreference = 'Stop'
 $src = $PSScriptRoot
 $fw = "$env:windir\Microsoft.NET\Framework64\v4.0.30319"
@@ -45,4 +46,9 @@ $w.Close(); $photo.Dispose()
 if ($LASTEXITCODE) { throw 'Yigilmadi' }
 Copy-Item $out ([Environment]::GetFolderPath('Desktop')) -Force
 Get-Item $out | Select-Object FullName, Length
+if ($Setup) {
+    $iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+    & $iscc /Q "$src\installer.iss"
+    if ($LASTEXITCODE) { throw 'Qurasdirici yigilmadi' }
+}
 Remove-Item "$src\app.ico", "$src\icon.png"
