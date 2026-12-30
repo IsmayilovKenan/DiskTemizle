@@ -13,6 +13,7 @@ namespace DiskTemizle
     {
         List<Prog> programs;
         bool loadingPrograms, updating;
+        Prog pending; // silinmesi gozlenilen proqram
         UpdateInfo update;
 
         static Version Current { get { return Assembly.GetExecutingAssembly().GetName().Version; } }
@@ -20,7 +21,7 @@ namespace DiskTemizle
 
         void SetupPages()
         {
-            foreach (string n in new string[] { "NavClean", "NavApps", "NavAbout" })
+            foreach (string n in new string[] { "NavClean", "NavApps", "NavAbout", "NavHelp" })
                 Get<RadioButton>(n).Checked += delegate { ShowPage(); };
             Get<TextBox>("Search").TextChanged += delegate { FilterPrograms(); };
             Get<ListBox>("Programs").SelectionChanged += delegate { ShowSelected(); };
@@ -44,7 +45,9 @@ namespace DiskTemizle
         {
             bool apps = Get<RadioButton>("NavApps").IsChecked == true;
             bool about = Get<RadioButton>("NavAbout").IsChecked == true;
-            Get<Grid>("CleanPage").Visibility = apps || about ? Visibility.Collapsed : Visibility.Visible;
+            bool help = Get<RadioButton>("NavHelp").IsChecked == true;
+            Get<Grid>("CleanPage").Visibility = apps || about || help ? Visibility.Collapsed : Visibility.Visible;
+            Get<DockPanel>("HelpPage").Visibility = help ? Visibility.Visible : Visibility.Collapsed;
             Get<Grid>("AppsPage").Visibility = apps ? Visibility.Visible : Visibility.Collapsed;
             Get<StackPanel>("AboutPage").Visibility = about ? Visibility.Visible : Visibility.Collapsed;
             if (apps && programs == null) LoadPrograms();
@@ -62,6 +65,12 @@ namespace DiskTemizle
                 programs = result ?? new List<Prog>();
                 FilterPrograms();
                 if (shot != null && page == "apps") SaveShot();
+                if (pending != null && !programs.Exists(delegate(Prog x) { return x.Name == pending.Name; }))
+                {
+                    Prog gone = pending;
+                    pending = null;
+                    FindLeftovers(gone);
+                }
             });
         }
 
@@ -88,13 +97,58 @@ namespace DiskTemizle
         {
             Prog p = Get<ListBox>("Programs").SelectedItem as Prog;
             if (p == null) return;
-            Dialog(p.Name + " silinsin?", "Proqramın öz silmə pəncərəsi açılacaq. Silmə bitəndən sonra siyahı yenilənəcək.", "Bəli, sil", delegate
+            Dialog(p.Name + " silinsin?", "Proqramın öz silmə pəncərəsi açılacaq. Silinəndən sonra qalıqlar axtarılacaq.", "Bəli, sil", delegate
             {
                 Process started = null;
                 try { started = Installed.Uninstall(p); }
                 catch (Win32Exception ex) { Message("Silici açılmadı", ex.Message); return; }
                 Get<TextBlock>("AppsStatus").Text = p.Name + " silinir...";
-                Background(delegate { if (started != null) started.WaitForExit(); }, delegate { LoadPrograms(); ShowDisks(); });
+                pending = p;
+                // bezi siliciler derhal baglanib isi basqa prosese verir: qeyd silinene qeder gozlenilir
+                Background(delegate
+                {
+                    if (started != null) started.WaitForExit();
+                    for (int i = 0; i < 90 && Installed.All().Exists(delegate(Prog x) { return x.Name == p.Name; }); i++)
+                        System.Threading.Thread.Sleep(2000);
+                }, delegate { LoadPrograms(); ShowDisks(); });
+            });
+        }
+
+        void FindLeftovers(Prog p)
+        {
+            List<Prog> others = programs;
+            List<Leftover> found = null;
+            Get<TextBlock>("AppsStatus").Text = "Qalıqlar axtarılır...";
+            Background(delegate { found = Leftovers.Find(p, others); }, delegate
+            {
+                Get<TextBlock>("AppsStatus").Text = programs.Count + " proqram";
+                if (found == null) return;
+                if (found.Count == 0) { Message("Silindi", p.Name + " silindi, qalıq tapılmadı."); return; }
+                Dialog(p.Name + ": qalıqlar tapıldı (" + found.Count + ")",
+                    "İşarəli olanlar silinəcək. Qovluqlar səbətə gedir, registr qeydlərinin ehtiyat nüsxəsi saxlanılır. Tanımadığınıza işarə qoymayın.",
+                    "İşarələnənləri sil", delegate { RemoveLeftovers(found.FindAll(delegate(Leftover l) { return l.Checked; })); });
+                Get<ItemsControl>("DlgList").ItemsSource = found;
+                Get<ScrollViewer>("DlgScroll").Visibility = Visibility.Visible;
+            });
+        }
+
+        void RemoveLeftovers(List<Leftover> items)
+        {
+            int removed = 0;
+            List<string> failed = new List<string>();
+            Get<TextBlock>("AppsStatus").Text = "Qalıqlar silinir...";
+            Background(delegate
+            {
+                foreach (Leftover l in items)
+                {
+                    try { Leftovers.Remove(l); removed++; }
+                    catch (Exception ex) { failed.Add(l.Path + " : " + ex.Message); }
+                }
+            }, delegate
+            {
+                Get<TextBlock>("AppsStatus").Text = programs.Count + " proqram";
+                ShowDisks();
+                Message("Bitdi", removed + " qalıq silindi." + (failed.Count > 0 ? "\n\nSilinməyənlər:\n" + string.Join("\n", failed.ToArray()) : ""));
             });
         }
 

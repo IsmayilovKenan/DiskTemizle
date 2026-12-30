@@ -1,3 +1,3 @@
-3.0.0
-424AD48044A33294F59A8930E451E9E9813664C9A544C01D1032E6147781FD90
-Sol menyu, proqramları silmə bölməsi və özünü yeniləmə.
+3.1.0
+2A0D64E6110EE63946A2E814FC704F616206304E4AD29299CF17BAF3AFB29390
+Silinən proqramın qalıqlarını təmizləmə, daha aydın düymə adları və Kömək səhifəsi.

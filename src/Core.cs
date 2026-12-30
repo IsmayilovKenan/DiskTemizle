@@ -48,8 +48,8 @@ namespace DiskTemizle
             string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
             AddJunk("Müvəqqəti fayllar", System.IO.Path.GetTempPath().TrimEnd('\\'));
-            AddJunk("Windows müvəqqəti faylları (admin)", win + @"\Temp");
-            AddJunk("Köhnə Windows yeniləmələri (admin)", win + @"\SoftwareDistribution\Download");
+            AddJunk("Windows müvəqqəti faylları (administrator)", win + @"\Temp");
+            AddJunk("Köhnə Windows yeniləmələri (administrator)", win + @"\SoftwareDistribution\Download");
             AddJunk("Proqram çökmə hesabatları", local + @"\CrashDumps");
             AddJunk("npm keşi", local + @"\npm-cache\_cacache");
             AddJunk("pip keşi", local + @"\pip\cache");

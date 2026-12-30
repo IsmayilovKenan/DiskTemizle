@@ -17,7 +17,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Disk Təmizləyici")]
 [assembly: AssemblyProduct("Disk Təmizləyici")]
-[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
 
 namespace DiskTemizle
 {
@@ -50,7 +50,7 @@ namespace DiskTemizle
         }
         public string Where { get { return Item.Path; } }
         public string Size { get { return App.Format(Item.Size); } }
-        public string Badge { get { return Item.Careful ? "Ehtiyatlı · " + Item.Category : Item.Kind == Kind.Big ? Item.Category : "Təhlükəsiz zibil"; } }
+        public string Badge { get { return Item.Careful ? "Diqqətli olun · " + Item.Category : Item.Kind == Kind.Big ? Item.Category : "Silmək olar"; } }
         public string Fore { get { return Item.Careful ? "#FCA5A5" : Item.Kind == Kind.Big ? "#7DD3FC" : "#86EFAC"; } }
         public string Back { get { return Item.Careful ? "#33F87171" : Item.Kind == Kind.Big ? "#3338BDF8" : "#334ADE80"; } }
     }
@@ -185,11 +185,12 @@ namespace DiskTemizle
             <RadioButton x:Name='NavClean' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE74D;' Content='Təmizləmə' IsChecked='True'/>
             <RadioButton x:Name='NavApps' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE71D;' Content='Proqramlar'/>
             <RadioButton x:Name='NavAbout' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE946;' Content='Haqqında'/>
+            <RadioButton x:Name='NavHelp' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE897;' Content='Kömək'/>
           </StackPanel>
           <StackPanel DockPanel.Dock='Bottom' VerticalAlignment='Bottom'>
             <TextBlock x:Name='SideVersion' FontWeight='SemiBold'/>
             <TextBlock x:Name='UpdateState' Foreground='#7C8AA5' FontSize='12' TextWrapping='Wrap' Margin='0,3,0,8'/>
-            <Button x:Name='Update' Content='Yenilə' Visibility='Collapsed' Background='#4ADE80' Foreground='#06121F' FontWeight='Bold' Margin='0'/>
+            <Button x:Name='Update' Content='Yeni versiyanı quraşdır' Visibility='Collapsed' Background='#4ADE80' Foreground='#06121F' FontWeight='Bold' Margin='0'/>
           </StackPanel>
         </DockPanel>
       </Border>
@@ -202,8 +203,8 @@ namespace DiskTemizle
 
       <DockPanel>
         <StackPanel DockPanel.Dock='Right' Orientation='Horizontal' VerticalAlignment='Center'>
-          <Button x:Name='Admin' Content='Admin kimi aç'/>
-          <Button x:Name='Scan' Content='Yenidən axtar' Background='{StaticResource Accent}' Foreground='#06121F' FontWeight='Bold' Margin='0'/>
+          <Button x:Name='Admin' Content='Administrator kimi aç'/>
+          <Button x:Name='Scan' Content='Diski yenidən yoxla' Background='{StaticResource Accent}' Foreground='#06121F' FontWeight='Bold' Margin='0'/>
         </StackPanel>
         <StackPanel VerticalAlignment='Center'>
           <TextBlock Text='Disk təmizləmə' FontSize='26' FontWeight='Bold'/>
@@ -232,9 +233,9 @@ namespace DiskTemizle
         </StackPanel>
         <StackPanel Orientation='Horizontal'>
           <RadioButton x:Name='FAll' GroupName='f' Style='{StaticResource Chip}' Content='Hamısı' IsChecked='True'/>
-          <RadioButton x:Name='FJunk' GroupName='f' Style='{StaticResource Chip}' Content='Zibil'/>
+          <RadioButton x:Name='FJunk' GroupName='f' Style='{StaticResource Chip}' Content='Lazımsız fayllar'/>
           <RadioButton x:Name='FBig' GroupName='f' Style='{StaticResource Chip}' Content='Böyük fayllar'/>
-          <RadioButton x:Name='FCare' GroupName='f' Style='{StaticResource Chip}' Content='Ehtiyatlı'/>
+          <RadioButton x:Name='FCare' GroupName='f' Style='{StaticResource Chip}' Content='Diqqətli olun'/>
         </StackPanel>
       </DockPanel>
 
@@ -288,13 +289,13 @@ namespace DiskTemizle
 
       <DockPanel Grid.Row='4' Margin='0,16,0,0'>
         <StackPanel DockPanel.Dock='Right' Orientation='Horizontal'>
-          <CheckBox x:Name='ToBin' IsChecked='True' Content='Böyük faylları səbətə at' Margin='0,0,18,0' VerticalAlignment='Center'/>
-          <Button x:Name='Delete' Content='Sil' Background='#DC2626' FontWeight='Bold' MinWidth='170' Margin='0'/>
+          <CheckBox x:Name='ToBin' IsChecked='True' Content='Silinənlər əvvəlcə səbətə getsin' Margin='0,0,18,0' VerticalAlignment='Center'/>
+          <Button x:Name='Delete' Content='İşarələnənləri sil' Background='#DC2626' FontWeight='Bold' MinWidth='170' Margin='0'/>
         </StackPanel>
         <StackPanel Orientation='Horizontal'>
-          <Button x:Name='Safe' Content='Təhlükəsiz zibili seç'/>
-          <Button x:Name='None' Content='Seçimi ləğv et'/>
-          <Button x:Name='Open' Content='Qovluqda göstər'/>
+          <Button x:Name='Safe' Content='Lazımsız faylları işarələ'/>
+          <Button x:Name='None' Content='İşarələri götür'/>
+          <Button x:Name='Open' Content='Faylın yerini aç'/>
         </StackPanel>
       </DockPanel>
     </Grid>
@@ -309,8 +310,8 @@ namespace DiskTemizle
           <Border Background='#1A2538' CornerRadius='9' Padding='10,7' Margin='0,0,10,0'>
             <TextBox x:Name='Search' Width='220' Background='Transparent' Foreground='#E8EEF7' CaretBrush='#E8EEF7' BorderThickness='0'/>
           </Border>
-          <Button x:Name='Reload' Content='Yenilə siyahını'/>
-          <Button x:Name='WinApps' Content='Windows siyahısı' Margin='0'/>
+          <Button x:Name='Reload' Content='Siyahını təzələ'/>
+          <Button x:Name='WinApps' Content='Windows-da aç' Margin='0'/>
         </StackPanel>
         <StackPanel>
           <TextBlock Text='Proqramlar' FontSize='26' FontWeight='Bold'/>
@@ -359,7 +360,7 @@ namespace DiskTemizle
       </Border>
       <DockPanel Grid.Row='2' Margin='0,16,0,0'>
         <StackPanel DockPanel.Dock='Right' Orientation='Horizontal'>
-          <Button x:Name='Folder' Content='Qovluğunu aç'/>
+          <Button x:Name='Folder' Content='Proqramın qovluğunu aç'/>
           <Button x:Name='Uninstall' Content='Proqramı sil' Background='#DC2626' FontWeight='Bold' MinWidth='170' Margin='0'/>
         </StackPanel>
         <StackPanel VerticalAlignment='Center' Margin='0,0,16,0'>
@@ -369,13 +370,39 @@ namespace DiskTemizle
       </DockPanel>
     </Grid>
 
+    <DockPanel x:Name='HelpPage' Margin='24,20' Visibility='Collapsed'>
+      <TextBlock DockPanel.Dock='Top' Text='Kömək: hansı düymə nə edir' FontSize='26' FontWeight='Bold' Margin='0,0,0,8'/>
+      <ScrollViewer VerticalScrollBarVisibility='Auto'>
+        <StackPanel Margin='0,0,12,0'>
+          <TextBlock Text='Təmizləmə bölməsi' FontSize='17' FontWeight='Bold' Foreground='#38BDF8' Margin='0,8,0,10'/>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Diski yenidən yoxla' FontWeight='SemiBold'/><TextBlock Text='Diskləri təzədən axtarır. Axtarış gedəndə &#8221;Axtarışı dayandır&#8221; olur.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Administrator kimi aç' FontWeight='SemiBold'/><TextBlock Text='Proqramı Windows icazəsi ilə açır. &#8221;(administrator)&#8221; yazılan faylları yalnız belə silmək olur.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='50 MB / 100 MB / 500 MB' FontWeight='SemiBold'/><TextBlock Text='Siyahıda yalnız bu ölçüdən böyük fayllar görünür.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Lazımsız faylları işarələ' FontWeight='SemiBold'/><TextBlock Text='Silinməsi təhlükəsiz olan fayllara və zibil səbətinə işarə qoyur. Özü heç nə silmir.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='İşarələri götür' FontWeight='SemiBold'/><TextBlock Text='Bütün işarələri ləğv edir.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Faylın yerini aç' FontWeight='SemiBold'/><TextBlock Text='Siyahıda kliklədiyiniz faylın olduğu qovluğu açır.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='İşarələnənləri sil' FontWeight='SemiBold'/><TextBlock Text='İşarə qoyduqlarınızı silir. Əvvəlcə sizdən soruşur.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Silinənlər əvvəlcə səbətə getsin' FontWeight='SemiBold'/><TextBlock Text='İşarəlidirsə, böyük faylları səbətdən geri qaytarmaq olar. Yer isə səbət boşaldılandan sonra açılır.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <TextBlock Text='Proqramlar bölməsi' FontSize='17' FontWeight='Bold' Foreground='#38BDF8' Margin='0,8,0,10'/>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Proqramı sil' FontWeight='SemiBold'/><TextBlock Text='Seçdiyiniz proqramın öz silicisini açır. Silinəndən sonra qalıqları axtarır.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Qalıqlar pəncərəsi' FontWeight='SemiBold'/><TextBlock Text='Proqramdan qalan qovluq, qısayol və qeydləri göstərir. Yalnız işarəlilər silinir. Tanımadığınıza toxunmayın.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Proqramın qovluğunu aç' FontWeight='SemiBold'/><TextBlock Text='Proqramın quraşdırıldığı qovluğu açır.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Siyahını təzələ' FontWeight='SemiBold'/><TextBlock Text='Proqramların siyahısını yenidən oxuyur.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Windows-da aç' FontWeight='SemiBold'/><TextBlock Text='Windows-un öz proqram siyahısını açır.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <TextBlock Text='Yeni versiya' FontSize='17' FontWeight='Bold' Foreground='#38BDF8' Margin='0,8,0,10'/>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Yeni versiyanı yoxla' FontWeight='SemiBold'/><TextBlock Text='İnternetdən yeni versiya olub-olmadığına baxır. Proqram açılanda bunu özü də edir.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Yeni versiyanı quraşdır' FontWeight='SemiBold'/><TextBlock Text='Yalnız yeni versiya olanda görünür. Yükləyir və proqramı yenidən açır.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+
     <StackPanel x:Name='AboutPage' Margin='24,20' Visibility='Collapsed'>
       <TextBlock Text='Haqqında' FontSize='26' FontWeight='Bold'/>
       <Border Background='#1A2538' CornerRadius='14' Padding='22' Margin='0,16,0,0' HorizontalAlignment='Left' Width='560'>
         <StackPanel>
           <TextBlock x:Name='AboutVersion' FontSize='22' FontWeight='Bold'/>
           <TextBlock Text='Proqram hər açılanda internet varsa yeni versiyanı yoxlayır.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,8,0,16'/>
-          <Button x:Name='Check' Content='Yeniləməni yoxla' HorizontalAlignment='Left' Margin='0'/>
+          <Button x:Name='Check' Content='Yeni versiyanı yoxla' HorizontalAlignment='Left' Margin='0'/>
         </StackPanel>
       </Border>
     </StackPanel>
@@ -388,6 +415,20 @@ namespace DiskTemizle
           <TextBlock x:Name='DlgTitle' FontSize='20' FontWeight='Bold'/>
           <ScrollViewer MaxHeight='300' Margin='0,14,0,22' VerticalScrollBarVisibility='Auto'>
             <TextBlock x:Name='DlgText' TextWrapping='Wrap' Foreground='#D1D5DB'/>
+          </ScrollViewer>
+          <ScrollViewer x:Name='DlgScroll' MaxHeight='320' Margin='0,-8,0,22' Visibility='Collapsed' VerticalScrollBarVisibility='Auto'>
+            <ItemsControl x:Name='DlgList'>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <CheckBox IsChecked='{Binding Checked, Mode=TwoWay}' Margin='0,0,0,12'>
+                    <StackPanel Width='440'>
+                      <TextBlock Text='{Binding Path}' TextWrapping='Wrap' FontSize='13'/>
+                      <TextBlock FontSize='12' Foreground='#7C8AA5'><Run Text='{Binding Type, Mode=OneWay}'/> · <Run Text='{Binding Note, Mode=OneWay}'/></TextBlock>
+                    </StackPanel>
+                  </CheckBox>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </ScrollViewer>
           <StackPanel Orientation='Horizontal' HorizontalAlignment='Right'>
             <Button x:Name='DlgNo' Content='Ləğv et'/>
@@ -436,6 +477,11 @@ namespace DiskTemizle
             BitmapFrame icon = BitmapFrame.Create(Assembly.GetExecutingAssembly().GetManifestResourceStream("icon.png"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
             win.Icon = icon;
             Get<Image>("Logo").Source = icon;
+            if (shot != null)
+            {
+                win.WindowStartupLocation = WindowStartupLocation.Manual;
+                win.Left = -20000; win.ShowInTaskbar = false; win.ShowActivated = false;
+            }
             win.SourceInitialized += delegate
             {
                 int on = 1; // tund basliq zolagi
@@ -476,7 +522,12 @@ namespace DiskTemizle
             };
             win.ContentRendered += delegate
             {
-                if (page != "clean") { Get<RadioButton>(page == "apps" ? "NavApps" : "NavAbout").IsChecked = true; if (page == "about") SaveShot(); return; }
+                if (page != "clean")
+                {
+                    Get<RadioButton>(page == "apps" ? "NavApps" : page == "help" ? "NavHelp" : "NavAbout").IsChecked = true;
+                    if (page != "apps") SaveShot();
+                    return;
+                }
                 Scan();
                 if (shot == null) CheckUpdate(false);
             };
@@ -525,7 +576,7 @@ namespace DiskTemizle
             scanner.MinBytes = (Get<RadioButton>("Min50").IsChecked == true ? 50L : Get<RadioButton>("Min500").IsChecked == true ? 500L : 100L) << 20;
             scanning = true;
             SetBusy(true);
-            Get<Button>("Scan").Content = "Dayandır";
+            Get<Button>("Scan").Content = "Axtarışı dayandır";
             UpdateSelected();
             timer.Start();
             Scanner current = scanner;
@@ -534,7 +585,7 @@ namespace DiskTemizle
                 timer.Stop();
                 scanning = false;
                 SetBusy(false);
-                Get<Button>("Scan").Content = "Yenidən axtar";
+                Get<Button>("Scan").Content = "Diski yenidən yoxla";
                 current.Results.Sort(delegate(Item a, Item b) { return b.Size.CompareTo(a.Size); });
                 foreach (Item i in current.Results) rows.Add(new Row { Item = i, Changed = UpdateSelected });
                 Filter();
@@ -575,7 +626,7 @@ namespace DiskTemizle
         {
             List<Row> sel = Selected();
             long sum = 0; foreach (Row r in sel) sum += r.Item.Size;
-            Get<Button>("Delete").Content = sel.Count == 0 ? "Sil" : "Sil (" + sel.Count + ") · " + Format(sum);
+            Get<Button>("Delete").Content = sel.Count == 0 ? "İşarələnənləri sil" : "İşarələnənləri sil (" + sel.Count + ") · " + Format(sum);
         }
 
         void Dialog(string title, string text, Action yes) { Dialog(title, text, "Bəli, sil", yes); }
@@ -583,6 +634,7 @@ namespace DiskTemizle
         void Dialog(string title, string text, string yesText, Action yes)
         {
             Get<Button>("DlgYes").Content = yesText;
+            Get<ScrollViewer>("DlgScroll").Visibility = Visibility.Collapsed;
             Get<TextBlock>("DlgTitle").Text = title;
             Get<TextBlock>("DlgText").Text = text;
             confirmed = yes;
@@ -644,7 +696,7 @@ namespace DiskTemizle
                 ShowDisks();
                 string text = gone.Count + " sətir silindi.";
                 if (toBin && gone.Exists(delegate(Row r) { return r.Item.Kind == Kind.Big; }))
-                    text += "\n\nSəbətə atılanlar hələ yer tutur. Yer açmaq üçün 'Yenidən axtar' basıb 'Zibil səbəti'ni silin.";
+                    text += "\n\nSəbətə atılanlar hələ yer tutur. Yer açmaq üçün 'Diski yenidən yoxla' basıb 'Zibil səbəti'ni silin.";
                 if (failed.Count > 0) text += "\n\nSilinməyənlər:\n" + string.Join("\n", failed.ToArray());
                 Message("Bitdi", text);
             });
