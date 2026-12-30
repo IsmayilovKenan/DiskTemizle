@@ -17,7 +17,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Disk Təmizləyici")]
 [assembly: AssemblyProduct("Disk Təmizləyici")]
-[assembly: AssemblyVersion("3.4.0.0")]
+[assembly: AssemblyVersion("3.4.1.0")]
 
 namespace DiskTemizle
 {
@@ -60,7 +60,7 @@ namespace DiskTemizle
         const string Xaml = @"
 <Window xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
         xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
-        Title='Disk Təmizləyici' Width='1240' Height='780' MinWidth='1080' MinHeight='560'
+        Title='Disk Təmizləyici' Width='1240' Height='780' MinWidth='860' MinHeight='540'
         WindowStartupLocation='CenterScreen' Background='#111A2B' Foreground='#E8EEF7'
         FontFamily='Segoe UI' FontSize='14' UseLayoutRounding='True'>
   <Window.Resources>
@@ -587,7 +587,13 @@ namespace DiskTemizle
             {
                 win.WindowStartupLocation = WindowStartupLocation.Manual;
                 win.Left = -20000; win.ShowInTaskbar = false; win.ShowActivated = false;
+                string[] size = (Environment.GetEnvironmentVariable("DT_SIZE") ?? "").Split('x'); // yoxlama ucun olcu
+                if (size.Length == 2) { win.Width = double.Parse(size[0]); win.Height = double.Parse(size[1]); }
             }
+            // pencere kicik olanda butun gorunus mutenasib kicilir, duzulus pozulmur
+            win.Width = Math.Min(win.Width, SystemParameters.WorkArea.Width);
+            win.Height = Math.Min(win.Height, SystemParameters.WorkArea.Height);
+            win.SizeChanged += delegate { Fit(); };
             win.SourceInitialized += delegate
             {
                 int on = Prefs.Light ? 0 : 1; // basliq zolagi
@@ -653,6 +659,17 @@ namespace DiskTemizle
                 else if (scanner != null) scanner.Cancel = true;
             };
             new Application().Run(win);
+        }
+
+        double scale = 1;
+
+        // 1220x720 duzulusun rahat sigdigi olcudur
+        void Fit()
+        {
+            FrameworkElement view = (FrameworkElement)win.Content;
+            double w = win.ActualWidth - 16, h = win.ActualHeight - 39; // cerceve ve basliq
+            scale = Math.Max(0.5, Math.Min(1, Math.Min(w / 1220, h / 720)));
+            view.LayoutTransform = new ScaleTransform(scale, scale);
         }
 
         void Click(string name, Action action)
@@ -880,11 +897,11 @@ namespace DiskTemizle
             win.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, (Action)delegate
             {
                 FrameworkElement root = (FrameworkElement)win.Content;
-                RenderTargetBitmap bmp = new RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                RenderTargetBitmap bmp = new RenderTargetBitmap((int)(root.ActualWidth * scale), (int)(root.ActualHeight * scale), 96, 96, PixelFormats.Pbgra32);
                 DrawingVisual v = new DrawingVisual();
                 using (DrawingContext c = v.RenderOpen())
                 {
-                    Rect area = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
+                    Rect area = new Rect(0, 0, root.ActualWidth * scale, root.ActualHeight * scale);
                     c.DrawRectangle(win.Background, null, area);
                     c.DrawRectangle(new VisualBrush(root) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = area }, null, area);
                 }
