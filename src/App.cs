@@ -17,7 +17,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Disk Təmizləyici")]
 [assembly: AssemblyProduct("Disk Təmizləyici")]
-[assembly: AssemblyVersion("3.2.0.0")]
+[assembly: AssemblyVersion("3.2.1.0")]
 
 namespace DiskTemizle
 {
