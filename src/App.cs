@@ -1,0 +1,696 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+[assembly: AssemblyTitle("Disk Təmizləyici")]
+[assembly: AssemblyProduct("Disk Təmizləyici")]
+[assembly: AssemblyVersion("3.0.0.0")]
+
+namespace DiskTemizle
+{
+    public class Row : INotifyPropertyChanged
+    {
+        public Item Item;
+        bool isChecked;
+        public event PropertyChangedEventHandler PropertyChanged;
+        public Action Changed;
+
+        public bool Checked
+        {
+            get { return isChecked; }
+            set
+            {
+                if (isChecked == value) return;
+                isChecked = value;
+                if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs("Checked"));
+                if (Changed != null) Changed();
+            }
+        }
+
+        public string Name
+        {
+            get
+            {
+                if (Item.Kind == Kind.Big) return Path.GetFileName(Item.Path);
+                return Item.Kind == Kind.Bin ? "Zibil səbəti (" + Item.Path.TrimEnd('\\') + ")" : Item.Category;
+            }
+        }
+        public string Where { get { return Item.Path; } }
+        public string Size { get { return App.Format(Item.Size); } }
+        public string Badge { get { return Item.Careful ? "Ehtiyatlı · " + Item.Category : Item.Kind == Kind.Big ? Item.Category : "Təhlükəsiz zibil"; } }
+        public string Fore { get { return Item.Careful ? "#FCA5A5" : Item.Kind == Kind.Big ? "#7DD3FC" : "#86EFAC"; } }
+        public string Back { get { return Item.Careful ? "#33F87171" : Item.Kind == Kind.Big ? "#3338BDF8" : "#334ADE80"; } }
+    }
+
+    public partial class App
+    {
+        const string Xaml = @"
+<Window xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
+        xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
+        Title='Disk Təmizləyici' Width='1240' Height='780' MinWidth='1080' MinHeight='560'
+        WindowStartupLocation='CenterScreen' Background='#111A2B' Foreground='#E8EEF7'
+        FontFamily='Segoe UI' FontSize='14' UseLayoutRounding='True'>
+  <Window.Resources>
+    <LinearGradientBrush x:Key='Accent' StartPoint='0,0' EndPoint='1,1'>
+      <GradientStop Color='#7DD3FC' Offset='0'/><GradientStop Color='#22C3DD' Offset='1'/>
+    </LinearGradientBrush>
+    <Style TargetType='Button'>
+      <Setter Property='Foreground' Value='#E5E7EB'/>
+      <Setter Property='Background' Value='#27344B'/>
+      <Setter Property='Padding' Value='18,9'/>
+      <Setter Property='Margin' Value='0,0,10,0'/>
+      <Setter Property='Cursor' Value='Hand'/>
+      <Setter Property='Template'>
+        <Setter.Value>
+          <ControlTemplate TargetType='Button'>
+            <Border x:Name='b' Background='{TemplateBinding Background}' CornerRadius='9' Padding='{TemplateBinding Padding}'>
+              <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Opacity' Value='0.82'/></Trigger>
+              <Trigger Property='IsEnabled' Value='False'><Setter TargetName='b' Property='Opacity' Value='0.35'/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key='Chip' TargetType='RadioButton'>
+      <Setter Property='Foreground' Value='#A9B6CC'/>
+      <Setter Property='Margin' Value='0,0,8,0'/>
+      <Setter Property='Cursor' Value='Hand'/>
+      <Setter Property='Template'>
+        <Setter.Value>
+          <ControlTemplate TargetType='RadioButton'>
+            <Border x:Name='b' Background='#1A2538' CornerRadius='16' Padding='16,6'>
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property='IsChecked' Value='True'>
+                <Setter TargetName='b' Property='Background' Value='{StaticResource Accent}'/>
+                <Setter Property='Foreground' Value='#06121F'/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType='CheckBox'>
+      <Setter Property='Foreground' Value='#D1D5DB'/>
+      <Setter Property='Cursor' Value='Hand'/>
+      <Setter Property='Template'>
+        <Setter.Value>
+          <ControlTemplate TargetType='CheckBox'>
+            <StackPanel Orientation='Horizontal' Background='Transparent'>
+              <Border x:Name='box' Width='20' Height='20' CornerRadius='6' BorderThickness='2' BorderBrush='#5B6D8E' VerticalAlignment='Center'>
+                <Path x:Name='tick' Data='M3,8 L7,12 L13,4' Stroke='#06121F' StrokeThickness='2.2' Visibility='Collapsed'/>
+              </Border>
+              <ContentPresenter Margin='9,0,0,0' VerticalAlignment='Center'/>
+            </StackPanel>
+            <ControlTemplate.Triggers>
+              <Trigger Property='IsChecked' Value='True'>
+                <Setter TargetName='box' Property='Background' Value='#38BDF8'/>
+                <Setter TargetName='box' Property='BorderBrush' Value='#38BDF8'/>
+                <Setter TargetName='tick' Property='Visibility' Value='Visible'/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType='ScrollBar'>
+      <Setter Property='Width' Value='8'/>
+      <Setter Property='MinWidth' Value='8'/>
+      <Setter Property='Template'>
+        <Setter.Value>
+          <ControlTemplate TargetType='ScrollBar'>
+            <Track x:Name='PART_Track' IsDirectionReversed='True'>
+              <Track.Thumb>
+                <Thumb>
+                  <Thumb.Template>
+                    <ControlTemplate TargetType='Thumb'><Border Background='#46597A' CornerRadius='4'/></ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+            </Track>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key='Nav' TargetType='RadioButton'>
+      <Setter Property='Foreground' Value='#A9B6CC'/>
+      <Setter Property='Margin' Value='0,0,0,6'/>
+      <Setter Property='Cursor' Value='Hand'/>
+      <Setter Property='Template'>
+        <Setter.Value>
+          <ControlTemplate TargetType='RadioButton'>
+            <Border x:Name='b' Background='Transparent' CornerRadius='10' Padding='14,12'>
+              <StackPanel Orientation='Horizontal'>
+                <TextBlock Text='{TemplateBinding Tag}' FontFamily='Segoe MDL2 Assets' FontSize='18' Width='32' VerticalAlignment='Center'/>
+                <ContentPresenter VerticalAlignment='Center'/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='#1A2538'/></Trigger>
+              <Trigger Property='IsChecked' Value='True'>
+                <Setter TargetName='b' Property='Background' Value='{StaticResource Accent}'/>
+                <Setter Property='Foreground' Value='#06121F'/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid>
+    <DockPanel x:Name='Main'>
+      <Border DockPanel.Dock='Left' Width='220' Background='#0C1423' Padding='14,20'>
+        <DockPanel>
+          <StackPanel DockPanel.Dock='Top'>
+            <Image x:Name='Logo' Width='92' Height='92' RenderOptions.BitmapScalingMode='HighQuality'/>
+            <TextBlock Text='Disk Təmizləyici' FontSize='18' FontWeight='Bold' HorizontalAlignment='Center' Margin='0,10,0,22'/>
+            <RadioButton x:Name='NavClean' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE74D;' Content='Təmizləmə' IsChecked='True'/>
+            <RadioButton x:Name='NavApps' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE71D;' Content='Proqramlar'/>
+            <RadioButton x:Name='NavAbout' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE946;' Content='Haqqında'/>
+          </StackPanel>
+          <StackPanel DockPanel.Dock='Bottom' VerticalAlignment='Bottom'>
+            <TextBlock x:Name='SideVersion' FontWeight='SemiBold'/>
+            <TextBlock x:Name='UpdateState' Foreground='#7C8AA5' FontSize='12' TextWrapping='Wrap' Margin='0,3,0,8'/>
+            <Button x:Name='Update' Content='Yenilə' Visibility='Collapsed' Background='#4ADE80' Foreground='#06121F' FontWeight='Bold' Margin='0'/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <Grid>
+    <Grid x:Name='CleanPage' Margin='24,20'>
+      <Grid.RowDefinitions>
+        <RowDefinition Height='Auto'/><RowDefinition Height='Auto'/><RowDefinition Height='Auto'/>
+        <RowDefinition Height='*'/><RowDefinition Height='Auto'/>
+      </Grid.RowDefinitions>
+
+      <DockPanel>
+        <StackPanel DockPanel.Dock='Right' Orientation='Horizontal' VerticalAlignment='Center'>
+          <Button x:Name='Admin' Content='Admin kimi aç'/>
+          <Button x:Name='Scan' Content='Yenidən axtar' Background='{StaticResource Accent}' Foreground='#06121F' FontWeight='Bold' Margin='0'/>
+        </StackPanel>
+        <StackPanel VerticalAlignment='Center'>
+          <TextBlock Text='Disk təmizləmə' FontSize='26' FontWeight='Bold'/>
+          <TextBlock x:Name='Status' Foreground='#7C8AA5' TextTrimming='CharacterEllipsis' Margin='0,2,16,0'/>
+        </StackPanel>
+      </DockPanel>
+
+      <StackPanel Grid.Row='1'>
+        <Rectangle Height='3' RadiusX='1.5' RadiusY='1.5' Margin='0,14,0,14'>
+          <Rectangle.Fill>
+            <LinearGradientBrush StartPoint='0,0' EndPoint='1,0'>
+              <GradientStop Color='#38BDF8' Offset='0'/><GradientStop Color='#F87171' Offset='0.35'/>
+              <GradientStop Color='#4ADE80' Offset='0.7'/><GradientStop Color='#004ADE80' Offset='1'/>
+            </LinearGradientBrush>
+          </Rectangle.Fill>
+        </Rectangle>
+        <WrapPanel x:Name='Disks' Margin='0,0,0,4'/>
+      </StackPanel>
+
+      <DockPanel Grid.Row='2' Margin='0,8,0,12'>
+        <StackPanel DockPanel.Dock='Right' Orientation='Horizontal'>
+          <TextBlock Text='Minimum fayl ölçüsü:' Foreground='#7C8AA5' VerticalAlignment='Center' Margin='0,0,10,0'/>
+          <RadioButton x:Name='Min50' GroupName='min' Style='{StaticResource Chip}' Content='50 MB'/>
+          <RadioButton x:Name='Min100' GroupName='min' Style='{StaticResource Chip}' Content='100 MB' IsChecked='True'/>
+          <RadioButton x:Name='Min500' GroupName='min' Style='{StaticResource Chip}' Content='500 MB' Margin='0'/>
+        </StackPanel>
+        <StackPanel Orientation='Horizontal'>
+          <RadioButton x:Name='FAll' GroupName='f' Style='{StaticResource Chip}' Content='Hamısı' IsChecked='True'/>
+          <RadioButton x:Name='FJunk' GroupName='f' Style='{StaticResource Chip}' Content='Zibil'/>
+          <RadioButton x:Name='FBig' GroupName='f' Style='{StaticResource Chip}' Content='Böyük fayllar'/>
+          <RadioButton x:Name='FCare' GroupName='f' Style='{StaticResource Chip}' Content='Ehtiyatlı'/>
+        </StackPanel>
+      </DockPanel>
+
+      <Border Grid.Row='3' Background='#1A2538' CornerRadius='14' Padding='6'>
+        <Grid>
+          <ListBox x:Name='List' Background='Transparent' BorderThickness='0' Foreground='#E5E7EB'
+                   HorizontalContentAlignment='Stretch' ScrollViewer.HorizontalScrollBarVisibility='Disabled'>
+            <ListBox.ItemContainerStyle>
+              <Style TargetType='ListBoxItem'>
+                <Setter Property='Template'>
+                  <Setter.Value>
+                    <ControlTemplate TargetType='ListBoxItem'>
+                      <Border x:Name='b' Background='Transparent' CornerRadius='10' Padding='12,9'>
+                        <ContentPresenter/>
+                      </Border>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='#22304A'/></Trigger>
+                        <Trigger Property='IsSelected' Value='True'><Setter TargetName='b' Property='Background' Value='#2A3B59'/></Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Setter.Value>
+                </Setter>
+              </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ToolTip='{Binding Where}'>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width='40'/><ColumnDefinition Width='*'/>
+                    <ColumnDefinition Width='Auto'/><ColumnDefinition Width='110'/>
+                  </Grid.ColumnDefinitions>
+                  <CheckBox IsChecked='{Binding Checked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}' VerticalAlignment='Center'/>
+                  <StackPanel Grid.Column='1'>
+                    <TextBlock Text='{Binding Name}' FontWeight='SemiBold' TextTrimming='CharacterEllipsis'/>
+                    <TextBlock Text='{Binding Where}' FontSize='12' Foreground='#7C8AA5' TextTrimming='CharacterEllipsis'/>
+                  </StackPanel>
+                  <Border Grid.Column='2' Background='{Binding Back}' CornerRadius='11' Padding='11,3' Margin='14,0' VerticalAlignment='Center'>
+                    <TextBlock Text='{Binding Badge}' Foreground='{Binding Fore}' FontSize='12'/>
+                  </Border>
+                  <TextBlock Grid.Column='3' Text='{Binding Size}' FontSize='15' FontWeight='Bold' HorizontalAlignment='Right' VerticalAlignment='Center'/>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel x:Name='Busy' VerticalAlignment='Center' HorizontalAlignment='Center' Visibility='Collapsed'>
+            <ProgressBar IsIndeterminate='True' Width='260' Height='5' Background='#27344B' Foreground='#38BDF8' BorderThickness='0'/>
+            <TextBlock x:Name='BusyText' Foreground='#A9B6CC' Margin='0,14,0,0' HorizontalAlignment='Center'/>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <DockPanel Grid.Row='4' Margin='0,16,0,0'>
+        <StackPanel DockPanel.Dock='Right' Orientation='Horizontal'>
+          <CheckBox x:Name='ToBin' IsChecked='True' Content='Böyük faylları səbətə at' Margin='0,0,18,0' VerticalAlignment='Center'/>
+          <Button x:Name='Delete' Content='Sil' Background='#DC2626' FontWeight='Bold' MinWidth='170' Margin='0'/>
+        </StackPanel>
+        <StackPanel Orientation='Horizontal'>
+          <Button x:Name='Safe' Content='Təhlükəsiz zibili seç'/>
+          <Button x:Name='None' Content='Seçimi ləğv et'/>
+          <Button x:Name='Open' Content='Qovluqda göstər'/>
+        </StackPanel>
+      </DockPanel>
+    </Grid>
+
+    <Grid x:Name='AppsPage' Margin='24,20' Visibility='Collapsed'>
+      <Grid.RowDefinitions>
+        <RowDefinition Height='Auto'/><RowDefinition Height='*'/><RowDefinition Height='Auto'/>
+      </Grid.RowDefinitions>
+      <DockPanel Margin='0,0,0,14'>
+        <StackPanel DockPanel.Dock='Right' Orientation='Horizontal' VerticalAlignment='Center'>
+          <TextBlock Text='Axtar:' Foreground='#7C8AA5' VerticalAlignment='Center' Margin='0,0,8,0'/>
+          <Border Background='#1A2538' CornerRadius='9' Padding='10,7' Margin='0,0,10,0'>
+            <TextBox x:Name='Search' Width='220' Background='Transparent' Foreground='#E8EEF7' CaretBrush='#E8EEF7' BorderThickness='0'/>
+          </Border>
+          <Button x:Name='Reload' Content='Yenilə siyahını'/>
+          <Button x:Name='WinApps' Content='Windows siyahısı' Margin='0'/>
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text='Proqramlar' FontSize='26' FontWeight='Bold'/>
+          <TextBlock x:Name='AppsStatus' Foreground='#7C8AA5'/>
+        </StackPanel>
+      </DockPanel>
+      <Border Grid.Row='1' Background='#1A2538' CornerRadius='14' Padding='10'>
+        <ListBox x:Name='Programs' Background='Transparent' BorderThickness='0' Foreground='#E8EEF7'
+                 ScrollViewer.HorizontalScrollBarVisibility='Disabled'>
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+          <ListBox.ItemContainerStyle>
+            <Style TargetType='ListBoxItem'>
+              <Setter Property='Template'>
+                <Setter.Value>
+                  <ControlTemplate TargetType='ListBoxItem'>
+                    <Border x:Name='b' Background='Transparent' BorderBrush='Transparent' BorderThickness='1' CornerRadius='12' Margin='3' Padding='6,12'>
+                      <ContentPresenter/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='#22304A'/></Trigger>
+                      <Trigger Property='IsSelected' Value='True'>
+                        <Setter TargetName='b' Property='Background' Value='#2A3B59'/>
+                        <Setter TargetName='b' Property='BorderBrush' Value='#38BDF8'/>
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Width='128' ToolTip='{Binding Name}'>
+                <Grid Width='48' Height='48'>
+                  <TextBlock Text='{Binding Letter}' FontSize='26' FontWeight='Bold' Foreground='#38BDF8' HorizontalAlignment='Center' VerticalAlignment='Center'/>
+                  <Image Source='{Binding Icon}' Width='40' Height='40'/>
+                </Grid>
+                <TextBlock Text='{Binding Name}' TextWrapping='Wrap' TextTrimming='CharacterEllipsis' TextAlignment='Center' FontSize='12' Height='34' Margin='0,8,0,2'/>
+                <TextBlock Text='{Binding Size}' TextAlignment='Center' FontSize='11' Foreground='#7C8AA5'/>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+      <DockPanel Grid.Row='2' Margin='0,16,0,0'>
+        <StackPanel DockPanel.Dock='Right' Orientation='Horizontal'>
+          <Button x:Name='Folder' Content='Qovluğunu aç'/>
+          <Button x:Name='Uninstall' Content='Proqramı sil' Background='#DC2626' FontWeight='Bold' MinWidth='170' Margin='0'/>
+        </StackPanel>
+        <StackPanel VerticalAlignment='Center' Margin='0,0,16,0'>
+          <TextBlock x:Name='SelName' FontWeight='SemiBold' TextTrimming='CharacterEllipsis'/>
+          <TextBlock x:Name='SelInfo' FontSize='12' Foreground='#7C8AA5' TextTrimming='CharacterEllipsis'/>
+        </StackPanel>
+      </DockPanel>
+    </Grid>
+
+    <StackPanel x:Name='AboutPage' Margin='24,20' Visibility='Collapsed'>
+      <TextBlock Text='Haqqında' FontSize='26' FontWeight='Bold'/>
+      <Border Background='#1A2538' CornerRadius='14' Padding='22' Margin='0,16,0,0' HorizontalAlignment='Left' Width='560'>
+        <StackPanel>
+          <TextBlock x:Name='AboutVersion' FontSize='22' FontWeight='Bold'/>
+          <TextBlock Text='Proqram hər açılanda internet varsa yeni versiyanı yoxlayır.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,8,0,16'/>
+          <Button x:Name='Check' Content='Yeniləməni yoxla' HorizontalAlignment='Left' Margin='0'/>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+      </Grid>
+    </DockPanel>
+
+    <Grid x:Name='Overlay' Background='#C0000000' Visibility='Collapsed'>
+      <Border Background='#1C283D' CornerRadius='16' Padding='28' Width='560' VerticalAlignment='Center'>
+        <StackPanel>
+          <TextBlock x:Name='DlgTitle' FontSize='20' FontWeight='Bold'/>
+          <ScrollViewer MaxHeight='300' Margin='0,14,0,22' VerticalScrollBarVisibility='Auto'>
+            <TextBlock x:Name='DlgText' TextWrapping='Wrap' Foreground='#D1D5DB'/>
+          </ScrollViewer>
+          <StackPanel Orientation='Horizontal' HorizontalAlignment='Right'>
+            <Button x:Name='DlgNo' Content='Ləğv et'/>
+            <Button x:Name='DlgYes' Content='Bəli, sil' Background='#DC2626' Margin='0'/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>";
+
+        Window win;
+        Scanner scanner;
+        bool scanning, deleting;
+        readonly List<Row> rows = new List<Row>();
+        Action confirmed;
+        readonly DispatcherTimer timer = new DispatcherTimer();
+        string shot, page = "clean";
+
+        T Get<T>(string name) where T : class { return win.FindName(name) as T; }
+
+        public static string Format(long b)
+        {
+            if (b >= 1L << 30) return (b / (double)(1L << 30)).ToString("N2") + " GB";
+            return (b / (double)(1L << 20)).ToString("N0") + " MB";
+        }
+
+        static Brush Hex(string c) { return (Brush)new BrushConverter().ConvertFromString(c); }
+
+        [DllImport("dwmapi.dll")]
+        static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+        [STAThread]
+        static void Main(string[] args)
+        {
+            App app = new App();
+            Updater.Cleanup(ExePath);
+            if (args.Length >= 2 && args[0] == "--shot") app.shot = args[1];
+            if (args.Length == 3 && app.shot != null) app.page = args[2];
+            app.Start();
+        }
+
+        void Start()
+        {
+            win = (Window)XamlReader.Parse(Xaml);
+            BitmapFrame icon = BitmapFrame.Create(Assembly.GetExecutingAssembly().GetManifestResourceStream("icon.png"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+            win.Icon = icon;
+            Get<Image>("Logo").Source = icon;
+            win.SourceInitialized += delegate
+            {
+                int on = 1; // tund basliq zolagi
+                IntPtr handle = new WindowInteropHelper(win).Handle;
+                DwmSetWindowAttribute(handle, 20, ref on, 4);
+                int caption = 0x002B1A11; // #111A2B (BGR), Windows 11
+                DwmSetWindowAttribute(handle, 35, ref caption, 4);
+            };
+
+            Click("Scan", delegate { if (scanning) scanner.Cancel = true; else Scan(); });
+                  Click("Admin", RestartAsAdmin);
+            Click("Safe", delegate { foreach (Row r in rows) if (r.Item.Kind != Kind.Big) r.Checked = true; });
+            Click("None", delegate { foreach (Row r in rows) r.Checked = false; });
+            Click("Open", OpenFolder);
+            Click("Delete", AskDelete);
+            Click("DlgNo", delegate { Get<Grid>("Overlay").Visibility = Visibility.Collapsed; Get<DockPanel>("Main").IsEnabled = true; });
+            Click("DlgYes", delegate
+            {
+                Get<Grid>("Overlay").Visibility = Visibility.Collapsed;
+                Get<DockPanel>("Main").IsEnabled = true;
+                if (confirmed != null) confirmed();
+            });
+            foreach (string f in new string[] { "FAll", "FJunk", "FBig", "FCare" })
+                Get<RadioButton>(f).Checked += delegate { Filter(); };
+            foreach (string m in new string[] { "Min50", "Min100", "Min500" })
+                Get<RadioButton>(m).Checked += delegate { if (!scanning && !deleting) Scan(); };
+
+            using (WindowsIdentity id = WindowsIdentity.GetCurrent())
+                if (new WindowsPrincipal(id).IsInRole(WindowsBuiltInRole.Administrator))
+                    Get<Button>("Admin").Visibility = Visibility.Collapsed;
+
+            SetupPages();
+            timer.Interval = TimeSpan.FromMilliseconds(200);
+            timer.Tick += delegate
+            {
+                if (scanning) Get<TextBlock>("BusyText").Text = "Axtarılır... " + scanner.Results.Count + " nəticə";
+                if (scanning) Get<TextBlock>("Status").Text = scanner.Current;
+            };
+            win.ContentRendered += delegate
+            {
+                if (page != "clean") { Get<RadioButton>(page == "apps" ? "NavApps" : "NavAbout").IsChecked = true; if (page == "about") SaveShot(); return; }
+                Scan();
+                if (shot == null) CheckUpdate(false);
+            };
+            win.Closing += delegate(object s, CancelEventArgs e)
+            {
+                if (deleting) e.Cancel = true;
+                else if (scanner != null) scanner.Cancel = true;
+            };
+            new Application().Run(win);
+        }
+
+        void Click(string name, Action action)
+        {
+            Get<Button>(name).Click += delegate { action(); };
+        }
+
+        void ShowDisks()
+        {
+            WrapPanel panel = Get<WrapPanel>("Disks");
+            panel.Children.Clear();
+            foreach (DriveInfo d in Scanner.Drives())
+            {
+                double used = 1 - d.AvailableFreeSpace / (double)d.TotalSize;
+                StackPanel s = new StackPanel();
+                s.Children.Add(new TextBlock { Text = "Disk " + d.Name.TrimEnd('\\'), Foreground = Hex("#A9B6CC") });
+                s.Children.Add(new TextBlock { Text = Format(d.AvailableFreeSpace) + " boş", FontSize = 22, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 2, 0, 8) });
+                s.Children.Add(new ProgressBar { Maximum = 1, Value = used, Height = 7, BorderThickness = new Thickness(0), Background = Hex("#2C3A54"), Foreground = Hex(used > 0.9 ? "#F87171" : used > 0.75 ? "#FBBF24" : "#38BDF8") });
+                s.Children.Add(new TextBlock { Text = "Cəmi " + Format(d.TotalSize) + " · " + (used * 100).ToString("N0") + "% dolu", FontSize = 12, Foreground = Hex("#7C8AA5"), Margin = new Thickness(0, 6, 0, 0) });
+                panel.Children.Add(new Border { Child = s, Width = 250, Background = Hex("#1A2538"), CornerRadius = new CornerRadius(14), Padding = new Thickness(18, 14, 18, 14), Margin = new Thickness(0, 0, 12, 8) });
+            }
+        }
+
+        void SetBusy(bool busy)
+        {
+            Get<StackPanel>("Busy").Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+            foreach (string n in new string[] { "Safe", "None", "Open", "Delete" }) Get<Button>(n).IsEnabled = !busy;
+            foreach (string n in new string[] { "Min50", "Min100", "Min500" }) Get<RadioButton>(n).IsEnabled = !busy;
+        }
+
+        void Scan()
+        {
+            ShowDisks();
+            rows.Clear();
+            Filter();
+            scanner = new Scanner();
+            scanner.MinBytes = (Get<RadioButton>("Min50").IsChecked == true ? 50L : Get<RadioButton>("Min500").IsChecked == true ? 500L : 100L) << 20;
+            scanning = true;
+            SetBusy(true);
+            Get<Button>("Scan").Content = "Dayandır";
+            UpdateSelected();
+            timer.Start();
+            Scanner current = scanner;
+            Background(delegate { current.Setup(); current.Run(); }, delegate
+            {
+                timer.Stop();
+                scanning = false;
+                SetBusy(false);
+                Get<Button>("Scan").Content = "Yenidən axtar";
+                current.Results.Sort(delegate(Item a, Item b) { return b.Size.CompareTo(a.Size); });
+                foreach (Item i in current.Results) rows.Add(new Row { Item = i, Changed = UpdateSelected });
+                Filter();
+                long total = 0; foreach (Row r in rows) total += r.Item.Size;
+                Get<TextBlock>("Status").Text = (current.Cancel ? "Axtarış dayandırıldı" : "Hazırdır") + " · " + rows.Count + " nəticə, " + Format(total);
+                if (shot != null) SaveShot();
+            });
+        }
+
+        void Background(Action work, Action done)
+        {
+            Thread t = new Thread(delegate()
+            {
+                try { work(); }
+                catch (Exception ex) { win.Dispatcher.BeginInvoke((Action)delegate { Message("Xəta", ex.Message); }); }
+                win.Dispatcher.BeginInvoke(done);
+            });
+            t.SetApartmentState(ApartmentState.STA);
+            t.IsBackground = true;
+            t.Start();
+        }
+
+        void Filter()
+        {
+            List<Row> shown = rows.FindAll(delegate(Row r)
+            {
+                if (Get<RadioButton>("FJunk").IsChecked == true) return r.Item.Kind != Kind.Big;
+                if (Get<RadioButton>("FBig").IsChecked == true) return r.Item.Kind == Kind.Big;
+                if (Get<RadioButton>("FCare").IsChecked == true) return r.Item.Careful;
+                return true;
+            });
+            Get<ListBox>("List").ItemsSource = shown;
+        }
+
+        List<Row> Selected() { return rows.FindAll(delegate(Row r) { return r.Checked; }); }
+
+        void UpdateSelected()
+        {
+            List<Row> sel = Selected();
+            long sum = 0; foreach (Row r in sel) sum += r.Item.Size;
+            Get<Button>("Delete").Content = sel.Count == 0 ? "Sil" : "Sil (" + sel.Count + ") · " + Format(sum);
+        }
+
+        void Dialog(string title, string text, Action yes) { Dialog(title, text, "Bəli, sil", yes); }
+
+        void Dialog(string title, string text, string yesText, Action yes)
+        {
+            Get<Button>("DlgYes").Content = yesText;
+            Get<TextBlock>("DlgTitle").Text = title;
+            Get<TextBlock>("DlgText").Text = text;
+            confirmed = yes;
+            Get<Button>("DlgYes").Visibility = yes == null ? Visibility.Collapsed : Visibility.Visible;
+            Get<Button>("DlgNo").Content = yes == null ? "Bağla" : "Ləğv et";
+            Get<DockPanel>("Main").IsEnabled = false;
+            Get<Grid>("Overlay").Visibility = Visibility.Visible;
+        }
+
+        void Message(string title, string text) { Dialog(title, text, null); }
+
+        void AskDelete()
+        {
+            // secilenler filtr altinda gizli qalsa da siyahida gosterilir
+            List<Row> sel = Selected();
+            if (sel.Count == 0) { Message("Heç nə seçilməyib", "Silmək istədiyiniz sətirləri işarələyin."); return; }
+            bool toBin = Get<CheckBox>("ToBin").IsChecked == true;
+            long sum = 0; string names = ""; bool junk = false, big = false;
+            foreach (Row r in sel)
+            {
+                sum += r.Item.Size;
+                names += "\n• " + r.Item.Path + "  (" + r.Size + ")";
+                if (r.Item.Kind == Kind.Big) big = true; else junk = true;
+            }
+            string text = "";
+            if (junk) text += "Zibil və səbət həmişəlik silinəcək.\n";
+            if (big) text += toBin ? "Böyük fayllar səbətə atılacaq.\n" : "DİQQƏT: böyük fayllar həmişəlik silinəcək!\n";
+            Dialog(sel.Count + " sətir silinsin? (" + Format(sum) + ")", text + names, delegate { DoDelete(sel, toBin); });
+        }
+
+        void DoDelete(List<Row> sel, bool toBin)
+        {
+            deleting = true;
+            SetBusy(true);
+            Get<Button>("Scan").IsEnabled = false;
+            Get<TextBlock>("BusyText").Text = "Silinir...";
+            Get<ListBox>("List").Visibility = Visibility.Hidden;
+            // evvel sebet bosaldilir ki, indi sebete atilanlar silinmesin
+            sel.Sort(delegate(Row a, Row b) { return (a.Item.Kind != Kind.Bin).CompareTo(b.Item.Kind != Kind.Bin); });
+            List<Row> gone = new List<Row>();
+            List<string> failed = new List<string>();
+            Scanner current = scanner;
+            Background(delegate
+            {
+                foreach (Row r in sel)
+                {
+                    try { current.Delete(r.Item, toBin); gone.Add(r); }
+                    catch (Exception ex) { failed.Add(r.Item.Path + " : " + ex.Message); }
+                }
+            }, delegate
+            {
+                deleting = false;
+                SetBusy(false);
+                Get<Button>("Scan").IsEnabled = true;
+                Get<ListBox>("List").Visibility = Visibility.Visible;
+                foreach (Row r in gone) rows.Remove(r);
+                Filter();
+                UpdateSelected();
+                ShowDisks();
+                string text = gone.Count + " sətir silindi.";
+                if (toBin && gone.Exists(delegate(Row r) { return r.Item.Kind == Kind.Big; }))
+                    text += "\n\nSəbətə atılanlar hələ yer tutur. Yer açmaq üçün 'Yenidən axtar' basıb 'Zibil səbəti'ni silin.";
+                if (failed.Count > 0) text += "\n\nSilinməyənlər:\n" + string.Join("\n", failed.ToArray());
+                Message("Bitdi", text);
+            });
+        }
+
+        void OpenFolder()
+        {
+            Row r = Get<ListBox>("List").SelectedItem as Row;
+            if (r == null) { Message("Sətir seçilməyib", "Əvvəlcə siyahıda bir sətrin üstünə klikləyin."); return; }
+            if (r.Item.Kind == Kind.Bin) Process.Start("explorer.exe", "shell:RecycleBinFolder");
+            else if (r.Item.Kind == Kind.Junk) Process.Start("explorer.exe", "\"" + r.Item.Path + "\"");
+            else Process.Start("explorer.exe", "/select,\"" + r.Item.Path + "\"");
+        }
+
+        void RestartAsAdmin()
+        {
+            if (deleting) return;
+            try
+            {
+                ProcessStartInfo p = new ProcessStartInfo(Assembly.GetExecutingAssembly().Location);
+                p.Verb = "runas";
+                Process.Start(p);
+                win.Close();
+            }
+            catch (Win32Exception) { } // istifadeci imtina etdi
+        }
+
+        void SaveShot()
+        {
+            win.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, (Action)delegate
+            {
+                FrameworkElement root = (FrameworkElement)win.Content;
+                RenderTargetBitmap bmp = new RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                DrawingVisual v = new DrawingVisual();
+                using (DrawingContext c = v.RenderOpen())
+                {
+                    Rect area = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
+                    c.DrawRectangle(win.Background, null, area);
+                    c.DrawRectangle(new VisualBrush(root) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = area }, null, area);
+                }
+                bmp.Render(v);
+                PngBitmapEncoder png = new PngBitmapEncoder();
+                png.Frames.Add(BitmapFrame.Create(bmp));
+                using (FileStream f = File.Create(shot)) png.Save(f);
+                win.Close();
+            });
+        }
+    }
+}
