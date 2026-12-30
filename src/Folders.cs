@@ -15,7 +15,7 @@ namespace DiskTemizle
         public bool IsDir, Locked, IsChecked;
         public Action<Node> Changed;
 
-        public string Name { get { return System.IO.Path.GetFileName(Path); } }
+        public string Name { get { string n = System.IO.Path.GetFileName(Path); return n.Length > 0 ? n : Path; } }
         public string Size { get { return App.Format(Bytes); } }
         public string Glyph { get { return IsDir ? "\uE8B7" : "\uE7C3"; } }
         public string Note { get { return Locked ? L.T("sistem qovluğu, silinmir") : IsDir ? L.T("Qovluq") : L.T("Fayl"); } }
@@ -135,45 +135,84 @@ namespace DiskTemizle
         }
     }
 
+    // "Butun qovluqlar" gorunusu (temizleme sehifesinin icinde)
     public partial class App
     {
         Tree tree;
-        string folder;
+        string folder; // null = disklerin siyahisi
         bool readingTree;
         readonly Dictionary<string, Node> marked = new Dictionary<string, Node>(StringComparer.OrdinalIgnoreCase);
 
+        bool TreeMode { get { return Get<RadioButton>("FTree").IsChecked == true; } }
+
         void SetupFolders()
         {
-            foreach (DriveInfo d in Scanner.Drives())
-            {
-                string root = d.RootDirectory.FullName;
-                Button b = new Button();
-                b.Content = root.TrimEnd('\\');
-                b.Click += delegate { OpenDrive(root); };
-                Get<StackPanel>("FolderDrives").Children.Add(b);
-            }
             Click("FolderUp", delegate
             {
-                string parent = folder == null ? null : System.IO.Path.GetDirectoryName(folder);
+                if (folder == null || readingTree) return;
+                string parent = System.IO.Path.GetDirectoryName(folder);
                 if (parent != null) ShowFolder(parent);
+                else if (drive.Length == 0) ShowDrives();
             });
-            Click("FolderExplore", delegate
-            {
-                if (folder != null) System.Diagnostics.Process.Start("explorer.exe", "\"" + folder + "\"");
-            });
-            Click("FolderDelete", AskDeleteMarked);
             ListBox list = Get<ListBox>("FolderList");
             list.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(delegate(object s, RoutedEventArgs e)
             {
                 Button b = e.OriginalSource as Button;
-                if (b != null && b.Tag is Node) ShowFolder(((Node)b.Tag).Path);
+                if (b != null && b.Tag is Node) Enter((Node)b.Tag);
             }));
             list.MouseDoubleClick += delegate
             {
                 Node n = list.SelectedItem as Node;
-                if (n != null && n.IsDir) ShowFolder(n.Path);
+                if (n != null && n.IsDir) Enter(n);
             };
+        }
+
+        // siyahi ile qovluq gorunusu arasinda kecid
+        void ShowMode()
+        {
+            bool on = TreeMode;
+            Get<ListBox>("List").Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+            Get<ListBox>("FolderList").Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            Get<DockPanel>("FolderBar").Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            Get<StackPanel>("MinPanel").Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+            Get<Button>("Safe").Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+            if (on && tree == null) ResetTree();
+            UpdateSelected();
+        }
+
+        // disk deyisende ve ya kohne olculer atilanda
+        void ResetTree()
+        {
+            tree = null;
+            folder = null;
+            marked.Clear();
+            Get<ListBox>("FolderList").ItemsSource = null;
+            if (!TreeMode) return;
+            if (drive.Length == 0) ShowDrives(); else OpenDrive(drive);
             UpdateMarked();
+        }
+
+        void RescanTree()
+        {
+            if (folder != null) OpenDrive(System.IO.Path.GetPathRoot(folder));
+            else if (drive.Length > 0) OpenDrive(drive);
+            else ShowDrives();
+        }
+
+        void ShowDrives()
+        {
+            folder = null;
+            List<Node> list = new List<Node>();
+            foreach (DriveInfo d in Scanner.Drives())
+                list.Add(new Node { Path = d.RootDirectory.FullName, IsDir = true, Locked = true, Bytes = d.TotalSize - d.AvailableFreeSpace });
+            Get<ListBox>("FolderList").ItemsSource = list;
+            Get<TextBlock>("FolderPath").Text = L.T("Diski açın");
+        }
+
+        void Enter(Node n)
+        {
+            if (readingTree) return;
+            if (folder == null) OpenDrive(n.Path); else ShowFolder(n.Path);
         }
 
         void OpenDrive(string root)
@@ -186,19 +225,27 @@ namespace DiskTemizle
             marked.Clear();
             UpdateMarked();
             Get<ListBox>("FolderList").ItemsSource = null;
-            Get<StackPanel>("FolderDrives").IsEnabled = false;
+            SetReading(true);
             System.Windows.Threading.DispatcherTimer progress = new System.Windows.Threading.DispatcherTimer();
             progress.Interval = TimeSpan.FromMilliseconds(250);
-            progress.Tick += delegate { Get<TextBlock>("FolderPath").Text = L.T("Qovluqlar oxunur...") + " " + t.Count; };
+            progress.Tick += delegate { Get<TextBlock>("BusyText").Text = L.T("Qovluqlar oxunur...") + " " + t.Count; };
             progress.Start();
             Background(delegate { t.Scan(root); }, delegate
             {
                 progress.Stop();
                 readingTree = false;
-                Get<StackPanel>("FolderDrives").IsEnabled = true;
+                SetReading(false);
                 ShowFolder(root);
                 if (shot != null && page == "folders") SaveShot();
             });
+        }
+
+        void SetReading(bool busy)
+        {
+            Get<StackPanel>("Busy").Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+            Get<WrapPanel>("DriveChips").IsEnabled = !busy;
+            foreach (string n in new string[] { "Scan", "None", "Open", "Delete" }) Get<Button>(n).IsEnabled = !busy;
+            foreach (string n in new string[] { "FAll", "FJunk", "FBig", "FCare" }) Get<RadioButton>(n).IsEnabled = !busy;
         }
 
         void ShowFolder(string dir)
@@ -218,6 +265,20 @@ namespace DiskTemizle
             Get<TextBlock>("FolderPath").Text = dir + "   ·   " + Format(tree.SizeOf(dir));
         }
 
+        void ExploreTree()
+        {
+            Node n = Get<ListBox>("FolderList").SelectedItem as Node;
+            if (n != null && !n.IsDir) System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + n.Path + "\"");
+            else if (n != null || folder != null) System.Diagnostics.Process.Start("explorer.exe", "\"" + (n != null ? n.Path : folder) + "\"");
+        }
+
+        void ClearMarked()
+        {
+            marked.Clear();
+            if (folder != null) ShowFolder(folder);
+            UpdateMarked();
+        }
+
         // isarelenmis qovlugun icindekiler ayrica sayilmir
         List<Node> Marked()
         {
@@ -234,16 +295,17 @@ namespace DiskTemizle
 
         void UpdateMarked()
         {
+            if (!TreeMode) return;
             List<Node> sel = Marked();
             long sum = 0; foreach (Node n in sel) sum += n.Bytes;
-            Get<Button>("FolderDelete").Content = sel.Count == 0 ? L.T("İşarələnənləri sil") : L.T("İşarələnənləri sil (") + sel.Count + ") · " + Format(sum);
+            Get<Button>("Delete").Content = sel.Count == 0 ? L.T("İşarələnənləri sil") : L.T("İşarələnənləri sil (") + sel.Count + ") · " + Format(sum);
         }
 
         void AskDeleteMarked()
         {
             List<Node> sel = Marked();
             if (sel.Count == 0) { Message(L.T("Heç nə seçilməyib"), L.T("Silmək istədiyiniz sətirləri işarələyin.")); return; }
-            bool toBin = Get<CheckBox>("FolderToBin").IsChecked == true;
+            bool toBin = Get<CheckBox>("ToBin").IsChecked == true;
             long sum = 0; string names = "";
             foreach (Node n in sel)
             {
@@ -257,8 +319,9 @@ namespace DiskTemizle
         void DeleteMarked(List<Node> sel, bool toBin)
         {
             deleting = true;
-            Get<Grid>("FoldersPage").IsEnabled = false;
-            Get<TextBlock>("FolderPath").Text = L.T("Silinir...");
+            SetReading(true);
+            Get<TextBlock>("BusyText").Text = L.T("Silinir...");
+            Get<ListBox>("FolderList").Visibility = Visibility.Hidden;
             List<Node> gone = new List<Node>();
             List<string> failed = new List<string>();
             Background(delegate
@@ -271,14 +334,18 @@ namespace DiskTemizle
             }, delegate
             {
                 deleting = false;
-                Get<Grid>("FoldersPage").IsEnabled = true;
+                SetReading(false);
+                Get<ListBox>("FolderList").Visibility = TreeMode ? Visibility.Visible : Visibility.Collapsed;
                 foreach (Node n in gone) tree.Removed(n.Path, n.Bytes);
                 marked.Clear();
-                UpdateMarked();
+                // silinenler axtaris neticelerinden de cixarilir
+                rows.RemoveAll(delegate(Row r) { return r.Item.Kind == Kind.Big && !File.Exists(r.Item.Path); });
+                Filter();
                 // icinde oldugumuz qovluq silinibse yuxari qalxilir
                 string dir = folder;
                 while (!Directory.Exists(dir)) dir = System.IO.Path.GetDirectoryName(dir);
                 ShowFolder(dir);
+                UpdateMarked();
                 ShowDisks();
                 Message(L.T("Bitdi"), gone.Count + L.T(" sətir silindi.") + (failed.Count > 0 ? L.T("\n\nSilinməyənlər:\n") + string.Join("\n", failed.ToArray()) : ""));
             });

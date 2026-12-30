@@ -17,7 +17,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Disk Təmizləyici")]
 [assembly: AssemblyProduct("Disk Təmizləyici")]
-[assembly: AssemblyVersion("3.3.0.0")]
+[assembly: AssemblyVersion("3.4.0.0")]
 
 namespace DiskTemizle
 {
@@ -94,7 +94,7 @@ namespace DiskTemizle
       <Setter Property='Template'>
         <Setter.Value>
           <ControlTemplate TargetType='RadioButton'>
-            <Border x:Name='b' Background='#1A2538' CornerRadius='16' Padding='16,6'>
+            <Border x:Name='b' Background='#1A2538' CornerRadius='16' Padding='13,6'>
               <ContentPresenter/>
             </Border>
             <ControlTemplate.Triggers>
@@ -201,6 +201,25 @@ namespace DiskTemizle
         </Setter.Value>
       </Setter>
     </Style>
+    <Style x:Key='Cat' TargetType='RadioButton'>
+      <Setter Property='Foreground' Value='#A9B6CC'/>
+      <Setter Property='Margin' Value='0,0,0,4'/>
+      <Setter Property='Cursor' Value='Hand'/>
+      <Setter Property='Template'>
+        <Setter.Value>
+          <ControlTemplate TargetType='RadioButton'>
+            <Border x:Name='b' Background='#1A2538' CornerRadius='9' Padding='14,8'><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property='IsChecked' Value='True'>
+                <Setter TargetName='b' Property='Background' Value='{StaticResource Accent}'/>
+                <Setter Property='Foreground' Value='#06121F'/>
+              </Trigger>
+              <Trigger Property='IsEnabled' Value='False'><Setter TargetName='b' Property='Opacity' Value='0.4'/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </Window.Resources>
 
   <Grid>
@@ -211,7 +230,6 @@ namespace DiskTemizle
             <Image x:Name='Logo' Width='92' Height='92' RenderOptions.BitmapScalingMode='HighQuality'/>
             <TextBlock Text='Disk Təmizləyici' FontSize='18' FontWeight='Bold' HorizontalAlignment='Center' Margin='0,10,0,22'/>
             <RadioButton x:Name='NavClean' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE74D;' Content='Təmizləmə' IsChecked='True'/>
-            <RadioButton x:Name='NavFolders' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE8B7;' Content='Qovluqlar'/>
             <RadioButton x:Name='NavApps' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE71D;' Content='Proqramlar'/>
             <RadioButton x:Name='NavAbout' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE713;' Content='Ayarlar'/>
             <RadioButton x:Name='NavHelp' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE897;' Content='Kömək'/>
@@ -226,14 +244,16 @@ namespace DiskTemizle
       <Grid>
     <Grid x:Name='CleanPage' Margin='24,20'>
       <Grid.RowDefinitions>
-        <RowDefinition Height='Auto'/><RowDefinition Height='Auto'/><RowDefinition Height='Auto'/>
-        <RowDefinition Height='*'/><RowDefinition Height='Auto'/>
+        <RowDefinition Height='Auto'/><RowDefinition Height='*'/><RowDefinition Height='Auto'/>
       </Grid.RowDefinitions>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width='244'/><ColumnDefinition Width='*'/>
+      </Grid.ColumnDefinitions>
 
-      <DockPanel>
+      <DockPanel Grid.ColumnSpan='2' Margin='0,0,0,16'>
         <StackPanel DockPanel.Dock='Right' Orientation='Horizontal' VerticalAlignment='Center'>
           <Button x:Name='Admin' Content='Administrator kimi aç'/>
-          <Button x:Name='Scan' Content='Diski yenidən yoxla' Background='{StaticResource Accent}' Foreground='#06121F' FontWeight='Bold' Margin='0'/>
+          <Button x:Name='Scan' Content='Diski yenidən yoxla' Background='{StaticResource Accent}' Foreground='#06121F' FontWeight='Bold' MinWidth='190' Margin='0'/>
         </StackPanel>
         <StackPanel VerticalAlignment='Center'>
           <TextBlock Text='Disk təmizləmə' FontSize='26' FontWeight='Bold'/>
@@ -241,40 +261,36 @@ namespace DiskTemizle
         </StackPanel>
       </DockPanel>
 
-      <StackPanel Grid.Row='1'>
-        <Rectangle Height='3' RadiusX='1.5' RadiusY='1.5' Margin='0,14,0,14'>
-          <Rectangle.Fill>
-            <LinearGradientBrush StartPoint='0,0' EndPoint='1,0'>
-              <GradientStop Color='#38BDF8' Offset='0'/><GradientStop Color='#F87171' Offset='0.35'/>
-              <GradientStop Color='#4ADE80' Offset='0.7'/><GradientStop Color='#004ADE80' Offset='1'/>
-            </LinearGradientBrush>
-          </Rectangle.Fill>
-        </Rectangle>
-        <WrapPanel x:Name='Disks' Margin='0,0,0,4'/>
-        <StackPanel Orientation='Horizontal' Margin='0,6,0,0'>
-          <TextBlock Text='Axtarılacaq disk:' Foreground='#7C8AA5' VerticalAlignment='Center' Margin='0,0,10,0'/>
-          <StackPanel x:Name='DriveChips' Orientation='Horizontal'/>
+      <ScrollViewer Grid.Row='1' VerticalScrollBarVisibility='Auto' Margin='0,0,16,0'>
+        <StackPanel>
+          <TextBlock Text='1. Disk seçin' FontWeight='SemiBold' Margin='0,0,0,8'/>
+          <WrapPanel x:Name='DriveChips'/>
+          <StackPanel x:Name='Disks' Margin='0,8,0,0'/>
+          <TextBlock Text='2. Nəyi göstərim' FontWeight='SemiBold' Margin='0,10,0,8'/>
+          <RadioButton x:Name='FAll' GroupName='f' Style='{StaticResource Cat}' Content='Hamısı' IsChecked='True'/>
+          <RadioButton x:Name='FJunk' GroupName='f' Style='{StaticResource Cat}' Content='Lazımsız fayllar'/>
+          <RadioButton x:Name='FBig' GroupName='f' Style='{StaticResource Cat}' Content='Böyük fayllar'/>
+          <RadioButton x:Name='FCare' GroupName='f' Style='{StaticResource Cat}' Content='Diqqətli olun'/>
+          <RadioButton x:Name='FTree' GroupName='f' Style='{StaticResource Cat}' Content='Bütün qovluqlar'/>
+          <StackPanel x:Name='MinPanel'>
+            <TextBlock Text='Minimum fayl ölçüsü:' Foreground='#7C8AA5' Margin='0,10,0,8'/>
+            <WrapPanel>
+              <RadioButton x:Name='Min50' GroupName='min' Style='{StaticResource Chip}' Content='50 MB' Margin='0,0,4,0'/>
+              <RadioButton x:Name='Min100' GroupName='min' Style='{StaticResource Chip}' Content='100 MB' IsChecked='True' Margin='0,0,4,0'/>
+              <RadioButton x:Name='Min500' GroupName='min' Style='{StaticResource Chip}' Content='500 MB' Margin='0'/>
+            </WrapPanel>
+          </StackPanel>
         </StackPanel>
-      </StackPanel>
+      </ScrollViewer>
 
-      <DockPanel Grid.Row='2' Margin='0,8,0,12'>
-        <StackPanel DockPanel.Dock='Right' Orientation='Horizontal'>
-          <TextBlock Text='Minimum fayl ölçüsü:' Foreground='#7C8AA5' VerticalAlignment='Center' Margin='0,0,10,0'/>
-          <RadioButton x:Name='Min50' GroupName='min' Style='{StaticResource Chip}' Content='50 MB'/>
-          <RadioButton x:Name='Min100' GroupName='min' Style='{StaticResource Chip}' Content='100 MB' IsChecked='True'/>
-          <RadioButton x:Name='Min500' GroupName='min' Style='{StaticResource Chip}' Content='500 MB' Margin='0'/>
-        </StackPanel>
-        <StackPanel Orientation='Horizontal'>
-          <RadioButton x:Name='FAll' GroupName='f' Style='{StaticResource Chip}' Content='Hamısı' IsChecked='True'/>
-          <RadioButton x:Name='FJunk' GroupName='f' Style='{StaticResource Chip}' Content='Lazımsız fayllar'/>
-          <RadioButton x:Name='FBig' GroupName='f' Style='{StaticResource Chip}' Content='Böyük fayllar'/>
-          <RadioButton x:Name='FCare' GroupName='f' Style='{StaticResource Chip}' Content='Diqqətli olun'/>
-        </StackPanel>
-      </DockPanel>
-
-      <Border Grid.Row='3' Background='#1A2538' CornerRadius='14' Padding='6'>
-        <Grid>
-          <ListBox x:Name='List' Background='Transparent' BorderThickness='0' Foreground='#E5E7EB'
+      <DockPanel Grid.Row='1' Grid.Column='1'>
+        <DockPanel x:Name='FolderBar' DockPanel.Dock='Top' Margin='0,0,0,10' Visibility='Collapsed'>
+          <Button DockPanel.Dock='Left' x:Name='FolderUp' Content='Yuxarı qovluq'/>
+          <TextBlock x:Name='FolderPath' Foreground='#A9B6CC' VerticalAlignment='Center' TextTrimming='CharacterEllipsis' Margin='4,0,0,0'/>
+        </DockPanel>
+        <Border Background='#1A2538' CornerRadius='14' Padding='6'>
+          <Grid>
+            <ListBox x:Name='List' Background='Transparent' BorderThickness='0' Foreground='#E5E7EB'
                    HorizontalContentAlignment='Stretch' ScrollViewer.HorizontalScrollBarVisibility='Disabled'>
             <ListBox.ItemContainerStyle>
               <Style TargetType='ListBoxItem'>
@@ -313,44 +329,7 @@ namespace DiskTemizle
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          <StackPanel x:Name='Busy' VerticalAlignment='Center' HorizontalAlignment='Center' Visibility='Collapsed'>
-            <ProgressBar IsIndeterminate='True' Width='260' Height='5' Background='#27344B' Foreground='#38BDF8' BorderThickness='0'/>
-            <TextBlock x:Name='BusyText' Foreground='#A9B6CC' Margin='0,14,0,0' HorizontalAlignment='Center'/>
-          </StackPanel>
-        </Grid>
-      </Border>
-
-      <DockPanel Grid.Row='4' Margin='0,16,0,0'>
-        <StackPanel DockPanel.Dock='Right' Orientation='Horizontal'>
-          <CheckBox x:Name='ToBin' IsChecked='True' Content='Silinənlər əvvəlcə səbətə getsin' Margin='0,0,18,0' VerticalAlignment='Center'/>
-          <Button x:Name='Delete' Content='İşarələnənləri sil' Foreground='#FFFFFF' Background='#DC2626' FontWeight='Bold' MinWidth='170' Margin='0'/>
-        </StackPanel>
-        <StackPanel Orientation='Horizontal'>
-          <Button x:Name='Safe' Content='Lazımsız faylları işarələ'/>
-          <Button x:Name='None' Content='İşarələri götür'/>
-          <Button x:Name='Open' Content='Faylın yerini aç'/>
-        </StackPanel>
-      </DockPanel>
-    </Grid>
-
-    <Grid x:Name='FoldersPage' Margin='24,20' Visibility='Collapsed'>
-      <Grid.RowDefinitions>
-        <RowDefinition Height='Auto'/><RowDefinition Height='Auto'/><RowDefinition Height='*'/><RowDefinition Height='Auto'/>
-      </Grid.RowDefinitions>
-      <DockPanel>
-        <StackPanel DockPanel.Dock='Right' Orientation='Horizontal' VerticalAlignment='Center'>
-          <TextBlock Text='Disk seçin:' Foreground='#7C8AA5' VerticalAlignment='Center' Margin='0,0,10,0'/>
-          <StackPanel x:Name='FolderDrives' Orientation='Horizontal'/>
-        </StackPanel>
-        <TextBlock Text='Qovluqlar' FontSize='26' FontWeight='Bold'/>
-      </DockPanel>
-      <DockPanel Grid.Row='1' Margin='0,14,0,12'>
-        <Button DockPanel.Dock='Right' x:Name='FolderExplore' Content='Windows-da aç' Margin='0'/>
-        <Button DockPanel.Dock='Left' x:Name='FolderUp' Content='Yuxarı qovluq'/>
-        <TextBlock x:Name='FolderPath' Text='Yuxarıdan disk seçin' Foreground='#A9B6CC' VerticalAlignment='Center' TextTrimming='CharacterEllipsis' Margin='4,0,10,0'/>
-      </DockPanel>
-      <Border Grid.Row='2' Background='#1A2538' CornerRadius='14' Padding='6'>
-        <ListBox x:Name='FolderList' Background='Transparent' BorderThickness='0' Foreground='#E8EEF7' HorizontalContentAlignment='Stretch'>
+            <ListBox x:Name='FolderList' Visibility='Collapsed' Background='Transparent' BorderThickness='0' Foreground='#E8EEF7' HorizontalContentAlignment='Stretch'>
           <ListBox.ItemContainerStyle>
             <Style TargetType='ListBoxItem'>
               <Setter Property='Template'>
@@ -385,13 +364,24 @@ namespace DiskTemizle
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
-      </Border>
-      <DockPanel Grid.Row='3' Margin='0,16,0,0'>
+            <StackPanel x:Name='Busy' VerticalAlignment='Center' HorizontalAlignment='Center' Visibility='Collapsed'>
+              <ProgressBar IsIndeterminate='True' Width='260' Height='5' Background='#27344B' Foreground='#38BDF8' BorderThickness='0'/>
+              <TextBlock x:Name='BusyText' Foreground='#A9B6CC' Margin='0,14,0,0' HorizontalAlignment='Center'/>
+            </StackPanel>
+          </Grid>
+        </Border>
+      </DockPanel>
+
+      <DockPanel Grid.Row='2' Grid.ColumnSpan='2' Margin='0,16,0,0'>
         <StackPanel DockPanel.Dock='Right' Orientation='Horizontal'>
-          <CheckBox x:Name='FolderToBin' IsChecked='True' Content='Silinənlər əvvəlcə səbətə getsin' Margin='0,0,18,0' VerticalAlignment='Center'/>
-          <Button x:Name='FolderDelete' Content='İşarələnənləri sil' Foreground='#FFFFFF' Background='#DC2626' FontWeight='Bold' MinWidth='170' Margin='0'/>
+          <CheckBox x:Name='ToBin' IsChecked='True' Content='Silinənlər əvvəlcə səbətə getsin' Margin='0,0,18,0' VerticalAlignment='Center'/>
+          <Button x:Name='Delete' Content='İşarələnənləri sil' Foreground='#FFFFFF' Background='#DC2626' FontWeight='Bold' MinWidth='170' Margin='0'/>
         </StackPanel>
-        <TextBlock/>
+        <StackPanel Orientation='Horizontal'>
+          <Button x:Name='Safe' Content='Lazımsız faylları işarələ'/>
+          <Button x:Name='None' Content='İşarələri götür'/>
+          <Button x:Name='Open' Content='Faylın yerini aç'/>
+        </StackPanel>
       </DockPanel>
     </Grid>
 
@@ -479,7 +469,7 @@ namespace DiskTemizle
           <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Faylın yerini aç' FontWeight='SemiBold'/><TextBlock Text='Siyahıda kliklədiyiniz faylın olduğu qovluğu açır.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
           <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='İşarələnənləri sil' FontWeight='SemiBold'/><TextBlock Text='İşarə qoyduqlarınızı silir. Əvvəlcə sizdən soruşur.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
           <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Silinənlər əvvəlcə səbətə getsin' FontWeight='SemiBold'/><TextBlock Text='İşarəlidirsə, böyük faylları səbətdən geri qaytarmaq olar. Yer isə səbət boşaldılandan sonra açılır.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
-          <TextBlock Text='Qovluqlar bölməsi' FontSize='17' FontWeight='Bold' Foreground='#38BDF8' Margin='0,8,0,10'/>
+          <TextBlock Text='Bütün qovluqlar' FontSize='17' FontWeight='Bold' Foreground='#38BDF8' Margin='0,8,0,10'/>
           <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='İçinə bax' FontWeight='SemiBold'/><TextBlock Text='Diski seçin: qovluqlar ölçüsünə görə düzülür. Qovluğu bütöv işarələyin, ya da içinə girib ayrı faylları seçin.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
           <TextBlock Text='Proqramlar bölməsi' FontSize='17' FontWeight='Bold' Foreground='#38BDF8' Margin='0,8,0,10'/>
           <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Proqramı sil' FontWeight='SemiBold'/><TextBlock Text='Seçdiyiniz proqramın öz silicisini açır. Silinəndən sonra qalıqları axtarır.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
@@ -607,12 +597,14 @@ namespace DiskTemizle
                 DwmSetWindowAttribute(handle, 35, ref caption, 4);
             };
 
-            Click("Scan", delegate { if (scanning) scanner.Cancel = true; else Scan(); });
+            Click("Scan", delegate { if (scanning) scanner.Cancel = true; else if (TreeMode) RescanTree(); else Scan(); });
                   Click("Admin", RestartAsAdmin);
             Click("Safe", delegate { foreach (Row r in rows) if (r.Item.Kind != Kind.Big) r.Checked = true; });
-            Click("None", delegate { foreach (Row r in rows) r.Checked = false; });
-            Click("Open", OpenFolder);
-            Click("Delete", AskDelete);
+            Click("None", delegate { if (TreeMode) ClearMarked(); else foreach (Row r in rows) r.Checked = false; });
+            Click("Open", delegate { if (TreeMode) ExploreTree(); else OpenFolder(); });
+            Click("Delete", delegate { if (TreeMode) AskDeleteMarked(); else AskDelete(); });
+            Get<RadioButton>("FTree").Checked += delegate { ShowMode(); };
+            Get<RadioButton>("FTree").Unchecked += delegate { ShowMode(); };
             Click("DlgNo", delegate { Get<Grid>("Overlay").Visibility = Visibility.Collapsed; Get<DockPanel>("Main").IsEnabled = true; });
             Click("DlgYes", delegate
             {
@@ -643,7 +635,7 @@ namespace DiskTemizle
                 if (page == "dlg") { Get<RadioButton>("NavApps").IsChecked = true; return; }
                 if (page != "clean")
                 {
-                    if (page == "folders") { Get<RadioButton>("NavFolders").IsChecked = true; OpenDrive(Scanner.Drives()[0].RootDirectory.FullName); return; }
+                    if (page == "folders") { ShowDisks(); Get<RadioButton>("FTree").IsChecked = true; OpenDrive(Scanner.Drives()[0].RootDirectory.FullName); return; }
                     Get<RadioButton>(page == "apps" ? "NavApps" : page == "help" ? "NavHelp" : "NavAbout").IsChecked = true;
                     if (page != "apps") SaveShot();
                     return;
@@ -678,6 +670,7 @@ namespace DiskTemizle
                 string root = r;
                 RadioButton chip = new RadioButton();
                 chip.Style = (Style)win.FindResource("Chip");
+                chip.Margin = new Thickness(0, 0, 4, 4);
                 chip.GroupName = "drive";
                 chip.Content = root.Length == 0 ? L.T("Hamısı") : root.TrimEnd('\\');
                 chip.IsChecked = root.Length == 0;
@@ -690,30 +683,32 @@ namespace DiskTemizle
                     UpdateSelected();
                     Get<TextBlock>("Status").Text = L.T("Axtarışa başlamaq üçün \"Diski yoxla\" düyməsini basın");
                     Get<Button>("Scan").Content = L.T("Diski yoxla");
+                    ResetTree();
                 };
-                Get<StackPanel>("DriveChips").Children.Add(chip);
+                Get<WrapPanel>("DriveChips").Children.Add(chip);
             }
         }
 
         void ShowDisks()
         {
-            WrapPanel panel = Get<WrapPanel>("Disks");
+            StackPanel panel = Get<StackPanel>("Disks");
             panel.Children.Clear();
             foreach (DriveInfo d in Scanner.Drives())
             {
                 double used = 1 - d.AvailableFreeSpace / (double)d.TotalSize;
                 StackPanel s = new StackPanel();
                 s.Children.Add(new TextBlock { Text = L.T("Disk ") + d.Name.TrimEnd('\\'), Foreground = Hex("#A9B6CC") });
-                s.Children.Add(new TextBlock { Text = Format(d.AvailableFreeSpace) + L.T(" boş"), FontSize = 22, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 2, 0, 8) });
+                s.Children.Add(new TextBlock { Text = Format(d.AvailableFreeSpace) + L.T(" boş"), FontSize = 18, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 2, 0, 8) });
                 s.Children.Add(new ProgressBar { Maximum = 1, Value = used, Height = 7, BorderThickness = new Thickness(0), Background = Hex("#2C3A54"), Foreground = Hex(used > 0.9 ? "#F87171" : used > 0.75 ? "#FBBF24" : "#38BDF8") });
                 s.Children.Add(new TextBlock { Text = L.T("Cəmi ") + Format(d.TotalSize) + " · " + (used * 100).ToString("N0") + L.T("% dolu"), FontSize = 12, Foreground = Hex("#7C8AA5"), Margin = new Thickness(0, 6, 0, 0) });
-                panel.Children.Add(new Border { Child = s, Width = 250, Background = Hex("#1A2538"), CornerRadius = new CornerRadius(14), Padding = new Thickness(18, 14, 18, 14), Margin = new Thickness(0, 0, 12, 8) });
+                panel.Children.Add(new Border { Child = s, Background = Hex("#1A2538"), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 8) });
             }
         }
 
         void SetBusy(bool busy)
         {
-            Get<StackPanel>("DriveChips").IsEnabled = !busy;
+            Get<WrapPanel>("DriveChips").IsEnabled = !busy;
+            Get<RadioButton>("FTree").IsEnabled = !busy;
             Get<StackPanel>("Busy").Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
             foreach (string n in new string[] { "Safe", "None", "Open", "Delete" }) Get<Button>(n).IsEnabled = !busy;
             foreach (string n in new string[] { "Min50", "Min100", "Min500" }) Get<RadioButton>(n).IsEnabled = !busy;
@@ -732,6 +727,7 @@ namespace DiskTemizle
             Get<Button>("Scan").Content = L.T("Axtarışı dayandır");
             UpdateSelected();
             timer.Start();
+            tree = null; // qovluq olculeri teze axtarisda yeniden oxunacaq
             Scanner current = scanner;
             Background(delegate { current.Setup(); current.Run(); }, delegate
             {
@@ -777,6 +773,7 @@ namespace DiskTemizle
 
         void UpdateSelected()
         {
+            if (TreeMode) { UpdateMarked(); return; }
             List<Row> sel = Selected();
             long sum = 0; foreach (Row r in sel) sum += r.Item.Size;
             Get<Button>("Delete").Content = sel.Count == 0 ? L.T("İşarələnənləri sil") : L.T("İşarələnənləri sil (") + sel.Count + ") · " + Format(sum);
@@ -844,6 +841,7 @@ namespace DiskTemizle
                 Get<Button>("Scan").IsEnabled = true;
                 Get<ListBox>("List").Visibility = Visibility.Visible;
                 foreach (Row r in gone) rows.Remove(r);
+                tree = null;
                 Filter();
                 UpdateSelected();
                 ShowDisks();

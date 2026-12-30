@@ -101,6 +101,10 @@ namespace DiskTemizle
             A("Seçilənlər səbətə atılacaq. Qovluq içindəki hər şeylə birlikdə gedir.", "Selected items go to the Recycle Bin. A folder goes with everything inside it.", "Выбранное попадёт в корзину. Папка удаляется со всем содержимым.");
             A("DİQQƏT: seçilənlər həmişəlik silinəcək! Qovluq içindəki hər şeylə birlikdə gedir.", "WARNING: selected items will be deleted permanently! A folder goes with everything inside it.", "ВНИМАНИЕ: выбранное удалится навсегда! Папка удаляется со всем содержимым.");
             A("Diski seçin: qovluqlar ölçüsünə görə düzülür. Qovluğu bütöv işarələyin, ya da içinə girib ayrı faylları seçin.", "Pick a disk: folders are sorted by size. Check a whole folder, or open it and pick single files.", "Выберите диск: папки отсортированы по размеру. Отметьте папку целиком или откройте её и выберите файлы.");
+            A("1. Disk seçin", "1. Choose a disk", "1. Выберите диск");
+            A("2. Nəyi göstərim", "2. What to show", "2. Что показать");
+            A("Bütün qovluqlar", "All folders", "Все папки");
+            A("Diski açın", "Open a disk", "Откройте диск");
             A("Disk Təmizləyici", "Disk Cleaner", "Очистка диска");
             A("Təmizləmə", "Cleanup", "Очистка");
             A("Proqramlar", "Programs", "Программы");

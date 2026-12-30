@@ -1,3 +1,3 @@
-3.3.0
-C2A9B4264A54ADC82724579F361978FF63CC8F6E45DE1BAAC42C416938272465
-Yeni Qovluqlar bölməsi: qovluğu bütöv və ya içindəki faylları ayrıca silmək.
+3.4.0
+2DBEC1FA3300A73784DCA61FF6EAE1926489439748B0F7BC8A14CAFDD943E1BF
+Yeni quruluş: təmizləmə və qovluqlar bir səhifədə.
