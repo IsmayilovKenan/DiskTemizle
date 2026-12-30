@@ -57,7 +57,7 @@ namespace DiskTemizle
             if (!string.Equals(hash, u.Hash, StringComparison.OrdinalIgnoreCase))
             {
                 File.Delete(fresh);
-                throw new IOException("Yüklənən fayl zədəlidir. Bir neçə dəqiqə sonra yenidən yoxlayın.");
+                throw new IOException(L.T("Yüklənən fayl zədəlidir. Bir neçə dəqiqə sonra yenidən yoxlayın."));
             }
             if (File.Exists(old)) File.Delete(old);
             File.Move(exe, old); // isleyen exe silinmir, amma adi deyisdirile biler

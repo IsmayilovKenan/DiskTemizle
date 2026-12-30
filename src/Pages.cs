@@ -8,7 +8,7 @@ using System.Windows.Controls;
 
 namespace DiskTemizle
 {
-    // Sol menyu, "Proqramlar" bolmesi ve yeniləmə
+    // Sol menyu, L.T("Proqramlar") bolmesi ve yeniləmə
     public partial class App
     {
         List<Prog> programs;
@@ -36,9 +36,30 @@ namespace DiskTemizle
             Click("Check", delegate { CheckUpdate(true); });
             Click("Update", AskUpdate);
             string v = Current.ToString(3);
-            Get<TextBlock>("SideVersion").Text = "Versiya " + v;
-            Get<TextBlock>("AboutVersion").Text = "Versiya " + v;
+            Get<TextBlock>("SideVersion").Text = L.T("Versiya ") + v;
+            Get<TextBlock>("AboutVersion").Text = L.T("Versiya ") + v;
             ShowSelected();
+
+            Get<RadioButton>(Prefs.Language == "en" ? "LangEn" : Prefs.Language == "ru" ? "LangRu" : "LangAz").IsChecked = true;
+            Get<RadioButton>(Prefs.Light ? "ThemeLight" : "ThemeDark").IsChecked = true;
+            foreach (string lang in new string[] { "az", "en", "ru" })
+            {
+                string code = lang;
+                Get<RadioButton>("Lang" + char.ToUpper(code[0]) + code.Substring(1)).Checked += delegate { Apply(code, Prefs.Light); };
+            }
+            Get<RadioButton>("ThemeDark").Checked += delegate { Apply(Prefs.Language, false); };
+            Get<RadioButton>("ThemeLight").Checked += delegate { Apply(Prefs.Language, true); };
+        }
+
+        // secim yadda saxlanir ve proqram yeniden acilir
+        void Apply(string language, bool light)
+        {
+            if (deleting || updating) { Message(L.T("Gözləyin"), L.T("Əvvəlcə silmə bitsin.")); return; }
+            Prefs.Language = language;
+            Prefs.Light = light;
+            Prefs.Save();
+            Process.Start(ExePath);
+            win.Close();
         }
 
         void ShowPage()
@@ -57,7 +78,7 @@ namespace DiskTemizle
         {
             if (loadingPrograms) return;
             loadingPrograms = true;
-            Get<TextBlock>("AppsStatus").Text = "Proqramlar oxunur...";
+            Get<TextBlock>("AppsStatus").Text = L.T("Proqramlar oxunur...");
             List<Prog> result = null;
             Background(delegate { result = Installed.All(); }, delegate
             {
@@ -65,6 +86,7 @@ namespace DiskTemizle
                 programs = result ?? new List<Prog>();
                 FilterPrograms();
                 if (shot != null && page == "apps") SaveShot();
+                if (shot != null && page == "dlg") { Get<ListBox>("Programs").SelectedIndex = 0; AskUninstall(); SaveShot(); }
                 if (pending != null && !programs.Exists(delegate(Prog x) { return x.Name == pending.Name; }))
                 {
                     Prog gone = pending;
@@ -80,14 +102,14 @@ namespace DiskTemizle
             string q = Get<TextBox>("Search").Text.Trim();
             List<Prog> shown = programs.FindAll(delegate(Prog p) { return p.Name.IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0; });
             Get<ListBox>("Programs").ItemsSource = shown;
-            Get<TextBlock>("AppsStatus").Text = shown.Count + " proqram";
+            Get<TextBlock>("AppsStatus").Text = shown.Count + L.T(" proqram");
             ShowSelected();
         }
 
         void ShowSelected()
         {
             Prog p = Get<ListBox>("Programs").SelectedItem as Prog;
-            Get<TextBlock>("SelName").Text = p == null ? "Silmək istədiyiniz proqramı seçin" : p.Name;
+            Get<TextBlock>("SelName").Text = p == null ? L.T("Silmək istədiyiniz proqramı seçin") : p.Name;
             Get<TextBlock>("SelInfo").Text = p == null ? "" : string.Join("  ·  ", new List<string>(new string[] { p.Publisher, p.Version, p.Size }).FindAll(delegate(string s) { return !string.IsNullOrEmpty(s); }).ToArray());
             Get<Button>("Uninstall").IsEnabled = p != null;
             Get<Button>("Folder").IsEnabled = p != null && !string.IsNullOrEmpty(p.Location);
@@ -97,12 +119,12 @@ namespace DiskTemizle
         {
             Prog p = Get<ListBox>("Programs").SelectedItem as Prog;
             if (p == null) return;
-            Dialog(p.Name + " silinsin?", "Proqramın öz silmə pəncərəsi açılacaq. Silinəndən sonra qalıqlar axtarılacaq.", "Bəli, sil", delegate
+            Dialog(p.Name + L.T(" silinsin?"), L.T("Proqramın öz silmə pəncərəsi açılacaq. Silinəndən sonra qalıqlar axtarılacaq."), L.T("Bəli, sil"), delegate
             {
                 Process started = null;
                 try { started = Installed.Uninstall(p); }
-                catch (Win32Exception ex) { Message("Silici açılmadı", ex.Message); return; }
-                Get<TextBlock>("AppsStatus").Text = p.Name + " silinir...";
+                catch (Win32Exception ex) { Message(L.T("Silici açılmadı"), ex.Message); return; }
+                Get<TextBlock>("AppsStatus").Text = p.Name + L.T(" silinir...");
                 pending = p;
                 // bezi siliciler derhal baglanib isi basqa prosese verir: qeyd silinene qeder gozlenilir
                 Background(delegate
@@ -118,15 +140,15 @@ namespace DiskTemizle
         {
             List<Prog> others = programs;
             List<Leftover> found = null;
-            Get<TextBlock>("AppsStatus").Text = "Qalıqlar axtarılır...";
+            Get<TextBlock>("AppsStatus").Text = L.T("Qalıqlar axtarılır...");
             Background(delegate { found = Leftovers.Find(p, others); }, delegate
             {
-                Get<TextBlock>("AppsStatus").Text = programs.Count + " proqram";
+                Get<TextBlock>("AppsStatus").Text = programs.Count + L.T(" proqram");
                 if (found == null) return;
-                if (found.Count == 0) { Message("Silindi", p.Name + " silindi, qalıq tapılmadı."); return; }
-                Dialog(p.Name + ": qalıqlar tapıldı (" + found.Count + ")",
-                    "İşarəli olanlar silinəcək. Qovluqlar səbətə gedir, registr qeydlərinin ehtiyat nüsxəsi saxlanılır. Tanımadığınıza işarə qoymayın.",
-                    "İşarələnənləri sil", delegate { RemoveLeftovers(found.FindAll(delegate(Leftover l) { return l.Checked; })); });
+                if (found.Count == 0) { Message(L.T("Silindi"), p.Name + L.T(" silindi, qalıq tapılmadı.")); return; }
+                Dialog(p.Name + L.T(": qalıqlar tapıldı (") + found.Count + ")",
+                    L.T("İşarəli olanlar silinəcək. Qovluqlar səbətə gedir, registr qeydlərinin ehtiyat nüsxəsi saxlanılır. Tanımadığınıza işarə qoymayın."),
+                    L.T("İşarələnənləri sil"), delegate { RemoveLeftovers(found.FindAll(delegate(Leftover l) { return l.Checked; })); });
                 Get<ItemsControl>("DlgList").ItemsSource = found;
                 Get<ScrollViewer>("DlgScroll").Visibility = Visibility.Visible;
             });
@@ -136,7 +158,7 @@ namespace DiskTemizle
         {
             int removed = 0;
             List<string> failed = new List<string>();
-            Get<TextBlock>("AppsStatus").Text = "Qalıqlar silinir...";
+            Get<TextBlock>("AppsStatus").Text = L.T("Qalıqlar silinir...");
             Background(delegate
             {
                 foreach (Leftover l in items)
@@ -146,9 +168,9 @@ namespace DiskTemizle
                 }
             }, delegate
             {
-                Get<TextBlock>("AppsStatus").Text = programs.Count + " proqram";
+                Get<TextBlock>("AppsStatus").Text = programs.Count + L.T(" proqram");
                 ShowDisks();
-                Message("Bitdi", removed + " qalıq silindi." + (failed.Count > 0 ? "\n\nSilinməyənlər:\n" + string.Join("\n", failed.ToArray()) : ""));
+                Message(L.T("Bitdi"), removed + L.T(" qalıq silindi.") + (failed.Count > 0 ? L.T("\n\nSilinməyənlər:\n") + string.Join("\n", failed.ToArray()) : ""));
             });
         }
 
@@ -156,7 +178,7 @@ namespace DiskTemizle
         void CheckUpdate(bool manual)
         {
             TextBlock state = Get<TextBlock>("UpdateState");
-            state.Text = "Yoxlanılır...";
+            state.Text = L.T("Yoxlanılır...");
             UpdateInfo latest = null;
             string error = null;
             Background(delegate
@@ -167,15 +189,15 @@ namespace DiskTemizle
             {
                 if (error != null)
                 {
-                    state.Text = "Yoxlamaq alınmadı";
-                    if (manual) Message("Yoxlamaq alınmadı", "İnternet bağlantısını yoxlayın.\n\n" + error);
+                    state.Text = L.T("Yoxlamaq alınmadı");
+                    if (manual) Message(L.T("Yoxlamaq alınmadı"), L.T("İnternet bağlantısını yoxlayın.\n\n") + error);
                     return;
                 }
                 bool newer = latest.Version > new Version(Current.ToString(3));
                 update = newer ? latest : null;
-                state.Text = newer ? "Yeni versiya var: " + latest.Version : "Ən yeni versiyadır";
+                state.Text = newer ? L.T("Yeni versiya var: ") + latest.Version : L.T("Ən yeni versiyadır");
                 Get<Button>("Update").Visibility = newer ? Visibility.Visible : Visibility.Collapsed;
-                if (manual && !newer) Message("Yeniləmə yoxdur", "Sizdə ən yeni versiyadır.");
+                if (manual && !newer) Message(L.T("Yeniləmə yoxdur"), L.T("Sizdə ən yeni versiyadır."));
                 else if (manual) AskUpdate();
             });
         }
@@ -183,12 +205,12 @@ namespace DiskTemizle
         void AskUpdate()
         {
             if (update == null || updating) return;
-            if (deleting) { Message("Gözləyin", "Əvvəlcə silmə bitsin."); return; }
+            if (deleting) { Message(L.T("Gözləyin"), L.T("Əvvəlcə silmə bitsin.")); return; }
             UpdateInfo u = update;
-            Dialog("Yeni versiya " + u.Version, u.Notes + "\n\nProqram yüklənəcək və yenidən açılacaq.", "Yenilə", delegate
+            Dialog(L.T("Yeni versiya ") + u.Version, u.Notes + L.T("\n\nProqram yüklənəcək və yenidən açılacaq."), L.T("Yenilə"), delegate
             {
                 updating = true;
-                Get<TextBlock>("UpdateState").Text = "Yüklənir...";
+                Get<TextBlock>("UpdateState").Text = L.T("Yüklənir...");
                 Get<Button>("Update").IsEnabled = false;
                 string error = null;
                 Background(delegate
@@ -201,8 +223,8 @@ namespace DiskTemizle
                     Get<Button>("Update").IsEnabled = true;
                     if (error != null)
                     {
-                        Get<TextBlock>("UpdateState").Text = "Yeniləmə alınmadı";
-                        Message("Yeniləmə alınmadı", error);
+                        Get<TextBlock>("UpdateState").Text = L.T("Yeniləmə alınmadı");
+                        Message(L.T("Yeniləmə alınmadı"), error);
                         return;
                     }
                     Process.Start(ExePath);

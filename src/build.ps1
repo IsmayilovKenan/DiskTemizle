@@ -41,7 +41,7 @@ $w.Close(); $photo.Dispose()
 
 & "$fw\csc.exe" /nologo /codepage:65001 /target:winexe /optimize+ "/out:$out" "/win32icon:$src\app.ico" "/resource:$src\icon.png,icon.png" `
     "/r:$fw\WPF\PresentationFramework.dll" "/r:$fw\WPF\PresentationCore.dll" "/r:$fw\WPF\WindowsBase.dll" `
-    "/r:$fw\System.Xaml.dll" "/r:Microsoft.VisualBasic.dll" /r:System.Drawing.dll "$src\App.cs" "$src\Core.cs" "$src\Pages.cs" "$src\Programs.cs" "$src\Update.cs" "$src\Leftovers.cs"
+    "/r:$fw\System.Xaml.dll" "/r:Microsoft.VisualBasic.dll" /r:System.Drawing.dll "$src\App.cs" "$src\Core.cs" "$src\Pages.cs" "$src\Programs.cs" "$src\Update.cs" "$src\Leftovers.cs" "$src\Lang.cs"
 if ($LASTEXITCODE) { throw 'Yigilmadi' }
 Copy-Item $out ([Environment]::GetFolderPath('Desktop')) -Force
 Get-Item $out | Select-Object FullName, Length

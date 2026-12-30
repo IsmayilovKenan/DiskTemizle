@@ -139,8 +139,8 @@ namespace DiskTemizle
         {
             if (!Directory.Exists(dir) || Protected(dir, others)) return;
             if (found.Exists(delegate(Leftover l) { return string.Equals(l.Path, dir, StringComparison.OrdinalIgnoreCase); })) return;
-            found.Add(new Leftover { Type = "Qovluq", Path = dir, Checked = program,
-                Note = program ? "proqramın faylları" : "ayarlar və şəxsi məlumat ola bilər" });
+            found.Add(new Leftover { Type = L.T("Qovluq"), Path = dir, Checked = program,
+                Note = program ? L.T("proqramın faylları") : L.T("ayarlar və şəxsi məlumat ola bilər") });
         }
 
         static void Shortcuts(List<Leftover> found, string root, List<string> names)
@@ -150,12 +150,12 @@ namespace DiskTemizle
             {
                 foreach (string f in Directory.GetFiles(root, "*.lnk"))
                     if (names.Contains(Norm(System.IO.Path.GetFileNameWithoutExtension(f))))
-                        found.Add(new Leftover { Type = "Qısayol", Path = f, Checked = true, Note = "qısayol" });
+                        found.Add(new Leftover { Type = L.T("Qısayol"), Path = f, Checked = true, Note = L.T("qısayol") });
             }
             catch (Exception) { }
             foreach (string d in SafeDirs(root))
                 if (names.Contains(Norm(System.IO.Path.GetFileName(d))))
-                    found.Add(new Leftover { Type = "Qısayol", Path = d, Checked = true, Note = "Start menyusu qovluğu" });
+                    found.Add(new Leftover { Type = L.T("Qısayol"), Path = d, Checked = true, Note = L.T("Start menyusu qovluğu") });
         }
 
         static void Registry_(List<Leftover> found, string parent, List<string> names, string publisher, string child)
@@ -180,7 +180,7 @@ namespace DiskTemizle
 
         static void AddKey(List<Leftover> found, string key)
         {
-            found.Add(new Leftover { Type = "Registr", Path = key, Checked = false, Note = "Windows-dakı ayar qeydi" });
+            found.Add(new Leftover { Type = L.T("Registr"), Path = key, Checked = false, Note = L.T("Windows-dakı ayar qeydi") });
         }
 
         static RegistryKey Open(string path, bool write)
@@ -199,7 +199,7 @@ namespace DiskTemizle
         // Qovluq ve qisayollar sebete gedir; registr acari silinmezden evvel .reg faylina yazilir
         public static void Remove(Leftover l)
         {
-            if (l.Type != "Registr")
+            if (l.Type != L.T("Registr"))
             {
                 if (Directory.Exists(l.Path))
                     FileSystem.DeleteDirectory(l.Path, UIOption.AllDialogs, RecycleOption.SendToRecycleBin);
@@ -215,12 +215,12 @@ namespace DiskTemizle
             using (Process p = Process.Start(s))
             {
                 p.WaitForExit();
-                if (p.ExitCode != 0 || !File.Exists(file)) throw new IOException("ehtiyat nüsxə alınmadı, silinmədi");
+                if (p.ExitCode != 0 || !File.Exists(file)) throw new IOException(L.T("ehtiyat nüsxə alınmadı, silinmədi"));
             }
             int cut = l.Path.LastIndexOf('\\');
             using (RegistryKey parent = Open(l.Path.Substring(0, cut), true))
             {
-                if (parent == null) throw new UnauthorizedAccessException("icazə yoxdur (administrator kimi açın)");
+                if (parent == null) throw new UnauthorizedAccessException(L.T("icazə yoxdur (administrator kimi açın)"));
                 parent.DeleteSubKeyTree(l.Path.Substring(cut + 1));
             }
         }

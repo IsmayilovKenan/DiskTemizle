@@ -1,3 +1,3 @@
-3.1.0
-2A0D64E6110EE63946A2E814FC704F616206304E4AD29299CF17BAF3AFB29390
-Silinən proqramın qalıqlarını təmizləmə, daha aydın düymə adları və Kömək səhifəsi.
+3.2.0
+945A22FD452F959EA10D62B1A7FA07718EF5D4DB9495EBEBE93485B5307C6405
+Azərbaycan, ingilis və rus dilləri, tünd və açıq görünüş, silmə pəncərəsindəki ağ fon düzəldildi.

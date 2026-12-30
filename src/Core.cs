@@ -47,12 +47,12 @@ namespace DiskTemizle
 
             string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-            AddJunk("Müvəqqəti fayllar", System.IO.Path.GetTempPath().TrimEnd('\\'));
-            AddJunk("Windows müvəqqəti faylları (administrator)", win + @"\Temp");
-            AddJunk("Köhnə Windows yeniləmələri (administrator)", win + @"\SoftwareDistribution\Download");
-            AddJunk("Proqram çökmə hesabatları", local + @"\CrashDumps");
-            AddJunk("npm keşi", local + @"\npm-cache\_cacache");
-            AddJunk("pip keşi", local + @"\pip\cache");
+            AddJunk(L.T("Müvəqqəti fayllar"), System.IO.Path.GetTempPath().TrimEnd('\\'));
+            AddJunk(L.T("Windows müvəqqəti faylları (administrator)"), win + @"\Temp");
+            AddJunk(L.T("Köhnə Windows yeniləmələri (administrator)"), win + @"\SoftwareDistribution\Download");
+            AddJunk(L.T("Proqram çökmə hesabatları"), local + @"\CrashDumps");
+            AddJunk(L.T("npm keşi"), local + @"\npm-cache\_cacache");
+            AddJunk(L.T("pip keşi"), local + @"\pip\cache");
             AddBrowser("Chrome", local + @"\Google\Chrome\User Data");
             AddBrowser("Edge", local + @"\Microsoft\Edge\User Data");
         }
@@ -64,8 +64,8 @@ namespace DiskTemizle
             {
                 string profile = System.IO.Path.GetFileName(p);
                 if (profile != "Default" && !profile.StartsWith("Profile ")) continue;
-                AddJunk(name + " keşi (" + profile + ")", p + @"\Cache");
-                AddJunk(name + " kod keşi (" + profile + ")", p + @"\Code Cache");
+                AddJunk(name + L.T(" keşi (") + profile + ")", p + @"\Cache");
+                AddJunk(name + L.T(" kod keşi (") + profile + ")", p + @"\Code Cache");
             }
         }
 
@@ -89,7 +89,7 @@ namespace DiskTemizle
             {
                 long bin = 0;
                 foreach (FileInfo f in Walk(System.IO.Path.Combine(root, "$Recycle.Bin"), false)) bin += f.Length;
-                if (bin > 1 << 20) Add(Kind.Bin, "Zibil səbəti", root, bin, DateTime.Now, false);
+                if (bin > 1 << 20) Add(Kind.Bin, L.T("Zibil səbəti"), root, bin, DateTime.Now, false);
 
                 foreach (FileInfo f in Walk(root, true))
                 {
@@ -108,13 +108,13 @@ namespace DiskTemizle
             careful = false;
             string p = path.ToLowerInvariant();
             string ext = System.IO.Path.GetExtension(p);
-            if (p.Contains(@"\appdata\")) { careful = true; return "Proqram məlumatı"; }
-            if (ext == ".vhd" || ext == ".vhdx" || ext == ".vmdk" || ext == ".vdi") { careful = true; return "Virtual disk"; }
-            if (p.Contains(@"\downloads\")) return "Yükləmələr";
-            if (ext == ".mp4" || ext == ".mkv" || ext == ".avi" || ext == ".mov" || ext == ".wmv") return "Video";
-            if (ext == ".zip" || ext == ".rar" || ext == ".7z" || ext == ".iso") return "Arxiv / disk obrazı";
-            if (ext == ".exe" || ext == ".msi") return "Proqram faylı";
-            return "Digər böyük fayl";
+            if (p.Contains(@"\appdata\")) { careful = true; return L.T("Proqram məlumatı"); }
+            if (ext == ".vhd" || ext == ".vhdx" || ext == ".vmdk" || ext == ".vdi") { careful = true; return L.T("Virtual disk"); }
+            if (p.Contains(@"\downloads\")) return L.T("Yükləmələr");
+            if (ext == ".mp4" || ext == ".mkv" || ext == ".avi" || ext == ".mov" || ext == ".wmv") return L.T("Video");
+            if (ext == ".zip" || ext == ".rar" || ext == ".7z" || ext == ".iso") return L.T("Arxiv / disk obrazı");
+            if (ext == ".exe" || ext == ".msi") return L.T("Proqram faylı");
+            return L.T("Digər böyük fayl");
         }
 
         void Add(Kind kind, string cat, string path, long size, DateTime date, bool careful)
@@ -175,7 +175,7 @@ namespace DiskTemizle
                     FileSystem.DeleteFile(item.Path, UIOption.AllDialogs, RecycleOption.SendToRecycleBin);
                 else
                     File.Delete(item.Path);
-                if (File.Exists(item.Path)) throw new IOException("silinmədi");
+                if (File.Exists(item.Path)) throw new IOException(L.T("silinmədi"));
             }
         }
     }
