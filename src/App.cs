@@ -17,7 +17,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Disk Təmizləyici")]
 [assembly: AssemblyProduct("Disk Təmizləyici")]
-[assembly: AssemblyVersion("3.4.1.0")]
+[assembly: AssemblyVersion("3.4.2.0")]
 
 namespace DiskTemizle
 {
@@ -220,6 +220,25 @@ namespace DiskTemizle
         </Setter.Value>
       </Setter>
     </Style>
+    <Style x:Key='DiskCard' TargetType='RadioButton'>
+      <Setter Property='Margin' Value='0,0,0,6'/>
+      <Setter Property='Foreground' Value='#E8EEF7'/>
+      <Setter Property='Cursor' Value='Hand'/>
+      <Setter Property='Template'>
+        <Setter.Value>
+          <ControlTemplate TargetType='RadioButton'>
+            <Border x:Name='b' Background='#1A2538' BorderBrush='#1A2538' BorderThickness='2' CornerRadius='12' Padding='11,7'>
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='#22304A'/></Trigger>
+              <Trigger Property='IsChecked' Value='True'><Setter TargetName='b' Property='BorderBrush' Value='#38BDF8'/></Trigger>
+              <Trigger Property='IsEnabled' Value='False'><Setter TargetName='b' Property='Opacity' Value='0.5'/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </Window.Resources>
 
   <Grid>
@@ -261,11 +280,10 @@ namespace DiskTemizle
         </StackPanel>
       </DockPanel>
 
-      <ScrollViewer Grid.Row='1' VerticalScrollBarVisibility='Auto' Margin='0,0,16,0'>
-        <StackPanel>
+      <Viewbox Grid.Row='1' StretchDirection='DownOnly' VerticalAlignment='Top' HorizontalAlignment='Left' Margin='0,0,16,0'>
+        <StackPanel Width='228'>
           <TextBlock Text='1. Disk seçin' FontWeight='SemiBold' Margin='0,0,0,8'/>
-          <WrapPanel x:Name='DriveChips'/>
-          <StackPanel x:Name='Disks' Margin='0,8,0,0'/>
+          <StackPanel x:Name='Disks'/>
           <TextBlock Text='2. Nəyi göstərim' FontWeight='SemiBold' Margin='0,10,0,8'/>
           <RadioButton x:Name='FAll' GroupName='f' Style='{StaticResource Cat}' Content='Hamısı' IsChecked='True'/>
           <RadioButton x:Name='FJunk' GroupName='f' Style='{StaticResource Cat}' Content='Lazımsız fayllar'/>
@@ -281,7 +299,7 @@ namespace DiskTemizle
             </WrapPanel>
           </StackPanel>
         </StackPanel>
-      </ScrollViewer>
+      </Viewbox>
 
       <DockPanel Grid.Row='1' Grid.Column='1'>
         <DockPanel x:Name='FolderBar' DockPanel.Dock='Top' Margin='0,0,0,10' Visibility='Collapsed'>
@@ -629,7 +647,7 @@ namespace DiskTemizle
 
             SetupPages();
             SetupFolders();
-            BuildDriveChips();
+            ShowDisks();
             timer.Interval = TimeSpan.FromMilliseconds(200);
             timer.Tick += delegate
             {
@@ -677,54 +695,54 @@ namespace DiskTemizle
             Get<Button>(name).Click += delegate { action(); };
         }
 
-        void BuildDriveChips()
-        {
-            List<string> roots = new List<string>();
-            roots.Add("");
-            foreach (DriveInfo d in Scanner.Drives()) roots.Add(d.RootDirectory.FullName);
-            foreach (string r in roots)
-            {
-                string root = r;
-                RadioButton chip = new RadioButton();
-                chip.Style = (Style)win.FindResource("Chip");
-                chip.Margin = new Thickness(0, 0, 4, 4);
-                chip.GroupName = "drive";
-                chip.Content = root.Length == 0 ? L.T("Hamısı") : root.TrimEnd('\\');
-                chip.IsChecked = root.Length == 0;
-                chip.Checked += delegate
-                {
-                    drive = root;
-                    // kohne netice basqa diske aiddir: temizlenir, axtarisi istifadeci baslayir
-                    rows.Clear();
-                    Filter();
-                    UpdateSelected();
-                    Get<TextBlock>("Status").Text = L.T("Axtarışa başlamaq üçün \"Diski yoxla\" düyməsini basın");
-                    Get<Button>("Scan").Content = L.T("Diski yoxla");
-                    ResetTree();
-                };
-                Get<WrapPanel>("DriveChips").Children.Add(chip);
-            }
-        }
-
+        // disk kartlari ozu secim duymesidir
         void ShowDisks()
         {
             StackPanel panel = Get<StackPanel>("Disks");
             panel.Children.Clear();
+            StackPanel all = new StackPanel();
+            all.Children.Add(new TextBlock { Text = L.T("Bütün disklər"), FontWeight = FontWeights.SemiBold });
+            AddDiskCard(panel, all, "");
             foreach (DriveInfo d in Scanner.Drives())
             {
                 double used = 1 - d.AvailableFreeSpace / (double)d.TotalSize;
                 StackPanel s = new StackPanel();
-                s.Children.Add(new TextBlock { Text = L.T("Disk ") + d.Name.TrimEnd('\\'), Foreground = Hex("#A9B6CC") });
-                s.Children.Add(new TextBlock { Text = Format(d.AvailableFreeSpace) + L.T(" boş"), FontSize = 18, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 2, 0, 8) });
-                s.Children.Add(new ProgressBar { Maximum = 1, Value = used, Height = 7, BorderThickness = new Thickness(0), Background = Hex("#2C3A54"), Foreground = Hex(used > 0.9 ? "#F87171" : used > 0.75 ? "#FBBF24" : "#38BDF8") });
-                s.Children.Add(new TextBlock { Text = L.T("Cəmi ") + Format(d.TotalSize) + " · " + (used * 100).ToString("N0") + L.T("% dolu"), FontSize = 12, Foreground = Hex("#7C8AA5"), Margin = new Thickness(0, 6, 0, 0) });
-                panel.Children.Add(new Border { Child = s, Background = Hex("#1A2538"), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 8) });
+                DockPanel head = new DockPanel { Margin = new Thickness(0, 0, 0, 5) };
+                TextBlock free = new TextBlock { Text = Format(d.AvailableFreeSpace) + L.T(" boş"), FontSize = 15, FontWeight = FontWeights.Bold };
+                DockPanel.SetDock(free, Dock.Right);
+                head.Children.Add(free);
+                head.Children.Add(new TextBlock { Text = L.T("Disk ") + d.Name.TrimEnd('\\'), VerticalAlignment = VerticalAlignment.Center, Foreground = Hex("#A9B6CC") });
+                s.Children.Add(head);
+                s.Children.Add(new ProgressBar { Maximum = 1, Value = used, Height = 5, BorderThickness = new Thickness(0), Background = Hex("#2C3A54"), Foreground = Hex(used > 0.9 ? "#F87171" : used > 0.75 ? "#FBBF24" : "#38BDF8") });
+                s.Children.Add(new TextBlock { Text = L.T("Cəmi ") + Format(d.TotalSize) + " · " + (used * 100).ToString("N0") + L.T("% dolu"), FontSize = 12, Foreground = Hex("#7C8AA5"), Margin = new Thickness(0, 4, 0, 0) });
+                AddDiskCard(panel, s, d.RootDirectory.FullName);
             }
+        }
+
+        void AddDiskCard(StackPanel panel, UIElement content, string root)
+        {
+            RadioButton card = new RadioButton();
+            card.Style = (Style)win.FindResource("DiskCard");
+            card.GroupName = "drive";
+            card.Content = content;
+            card.IsChecked = drive == root;
+            card.Checked += delegate
+            {
+                drive = root;
+                // kohne netice basqa diske aiddir: temizlenir, axtarisi istifadeci baslayir
+                rows.Clear();
+                Filter();
+                UpdateSelected();
+                Get<TextBlock>("Status").Text = L.T("Axtarışa başlamaq üçün \"Diski yoxla\" düyməsini basın");
+                Get<Button>("Scan").Content = L.T("Diski yoxla");
+                ResetTree();
+            };
+            panel.Children.Add(card);
         }
 
         void SetBusy(bool busy)
         {
-            Get<WrapPanel>("DriveChips").IsEnabled = !busy;
+            Get<StackPanel>("Disks").IsEnabled = !busy;
             Get<RadioButton>("FTree").IsEnabled = !busy;
             Get<StackPanel>("Busy").Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
             foreach (string n in new string[] { "Safe", "None", "Open", "Delete" }) Get<Button>(n).IsEnabled = !busy;

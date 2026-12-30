@@ -243,7 +243,7 @@ namespace DiskTemizle
         void SetReading(bool busy)
         {
             Get<StackPanel>("Busy").Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
-            Get<WrapPanel>("DriveChips").IsEnabled = !busy;
+            Get<StackPanel>("Disks").IsEnabled = !busy;
             foreach (string n in new string[] { "Scan", "None", "Open", "Delete" }) Get<Button>(n).IsEnabled = !busy;
             foreach (string n in new string[] { "FAll", "FJunk", "FBig", "FCare" }) Get<RadioButton>(n).IsEnabled = !busy;
         }

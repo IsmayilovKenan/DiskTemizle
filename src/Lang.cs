@@ -105,6 +105,7 @@ namespace DiskTemizle
             A("2. Nəyi göstərim", "2. What to show", "2. Что показать");
             A("Bütün qovluqlar", "All folders", "Все папки");
             A("Diski açın", "Open a disk", "Откройте диск");
+            A("Bütün disklər", "All disks", "Все диски");
             A("Disk Təmizləyici", "Disk Cleaner", "Очистка диска");
             A("Təmizləmə", "Cleanup", "Очистка");
             A("Proqramlar", "Programs", "Программы");
