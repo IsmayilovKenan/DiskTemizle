@@ -17,7 +17,25 @@ namespace DiskTemizle
     // Depodaki version.txt: 1-ci setir versiya, 2-ci setir exe-nin SHA256-si, qalani yeniliklerin siyahisi
     public static class Updater
     {
-        public const string Base = "https://raw.githubusercontent.com/IsmayilovKenan/DiskTemizle/main/";
+        const string Repo = "IsmayilovKenan/DiskTemizle";
+
+        // raw.githubusercontent "main" unvanini bir nece deqiqe kesde saxlayir,
+        // ona gore evvelce son commit soruşulur ve fayllar birbasa oradan goturulur
+        static string Base()
+        {
+            string commit = "main";
+            try
+            {
+                using (WebClient w = Client())
+                {
+                    w.Headers[HttpRequestHeader.Accept] = "application/vnd.github.sha";
+                    string sha = w.DownloadString("https://api.github.com/repos/" + Repo + "/commits/main").Trim();
+                    if (sha.Length == 40) commit = sha;
+                }
+            }
+            catch (WebException) { } // API cavab vermese "main" ile davam edilir
+            return "https://raw.githubusercontent.com/" + Repo + "/" + commit + "/";
+        }
 
         static WebClient Client()
         {
@@ -31,7 +49,7 @@ namespace DiskTemizle
         public static UpdateInfo Latest()
         {
             using (WebClient w = Client())
-                return Parse(w.DownloadString(Base + "version.txt?t=" + DateTime.Now.Ticks));
+                return Parse(w.DownloadString(Base() + "version.txt?t=" + DateTime.Now.Ticks));
         }
 
         public static UpdateInfo Parse(string text)
@@ -49,7 +67,7 @@ namespace DiskTemizle
         {
             string fresh = exe + ".new", old = exe + ".old";
             using (WebClient w = Client())
-                w.DownloadFile(Base + "DiskTemizle.exe?v=" + u.Version, fresh);
+                w.DownloadFile(Base() + "DiskTemizle.exe?v=" + u.Version, fresh);
             string hash;
             using (SHA256 sha = SHA256.Create())
             using (FileStream f = File.OpenRead(fresh))

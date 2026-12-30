@@ -84,6 +84,11 @@ namespace DiskTemizle
 
         static L()
         {
+            A("Diski yoxla", "Scan disk", "Проверить диск");
+            A("Axtarışa başlamaq üçün \"Diski yoxla\" düyməsini basın", "Press \"Scan disk\" to start", "Нажмите «Проверить диск», чтобы начать");
+            A("Axtarılacaq disk:", "Disk to scan:", "Какой диск:");
+            A("Axtarılacaq disk", "Disk to scan", "Выбор диска");
+            A("Hansı diskin axtarılacağını seçin, sonra ”Diski yoxla” basın.", "Choose which disk to scan, then press “Scan disk”.", "Выберите диск и нажмите «Проверить диск».");
             A("Disk Təmizləyici", "Disk Cleaner", "Очистка диска");
             A("Təmizləmə", "Cleanup", "Очистка");
             A("Proqramlar", "Programs", "Программы");

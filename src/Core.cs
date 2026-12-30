@@ -24,6 +24,7 @@ namespace DiskTemizle
         public volatile string Current = "";
         public readonly List<Item> Results = new List<Item>();
         public long MinBytes = 100L << 20;
+        public string OnlyDrive = ""; // bos = butun diskler, meselen "D:\"
         public readonly List<string> Roots = new List<string>();
         readonly List<string> skip = new List<string>();
         readonly List<string[]> junk = new List<string[]>();
@@ -38,7 +39,9 @@ namespace DiskTemizle
 
         public void Setup()
         {
-            foreach (DriveInfo d in Drives()) Roots.Add(d.RootDirectory.FullName);
+            foreach (DriveInfo d in Drives())
+                if (OnlyDrive.Length == 0 || string.Equals(d.RootDirectory.FullName, OnlyDrive, StringComparison.OrdinalIgnoreCase))
+                    Roots.Add(d.RootDirectory.FullName);
 
             // Sistem qovluqlarindan hec ne teklif edilmir
             string[] system = { "Windows", "Program Files", "Program Files (x86)", "ProgramData", "$Recycle.Bin", "System Volume Information", "Recovery", "Boot", "EFI" };
@@ -71,7 +74,8 @@ namespace DiskTemizle
 
         void AddJunk(string name, string dir)
         {
-            junk.Add(new string[] { name, dir });
+            if (Roots.Exists(delegate(string r) { return dir.StartsWith(r, StringComparison.OrdinalIgnoreCase); }))
+                junk.Add(new string[] { name, dir });
             skip.Add(dir);
         }
 

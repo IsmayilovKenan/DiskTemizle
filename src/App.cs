@@ -17,7 +17,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Disk Təmizləyici")]
 [assembly: AssemblyProduct("Disk Təmizləyici")]
-[assembly: AssemblyVersion("3.2.1.0")]
+[assembly: AssemblyVersion("3.2.2.0")]
 
 namespace DiskTemizle
 {
@@ -249,6 +249,10 @@ namespace DiskTemizle
           </Rectangle.Fill>
         </Rectangle>
         <WrapPanel x:Name='Disks' Margin='0,0,0,4'/>
+        <StackPanel Orientation='Horizontal' Margin='0,6,0,0'>
+          <TextBlock Text='Axtarılacaq disk:' Foreground='#7C8AA5' VerticalAlignment='Center' Margin='0,0,10,0'/>
+          <StackPanel x:Name='DriveChips' Orientation='Horizontal'/>
+        </StackPanel>
       </StackPanel>
 
       <DockPanel Grid.Row='2' Margin='0,8,0,12'>
@@ -404,6 +408,7 @@ namespace DiskTemizle
           <TextBlock Text='Təmizləmə bölməsi' FontSize='17' FontWeight='Bold' Foreground='#38BDF8' Margin='0,8,0,10'/>
           <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Diski yenidən yoxla' FontWeight='SemiBold'/><TextBlock Text='Diskləri təzədən axtarır. Axtarış gedəndə &#8221;Axtarışı dayandır&#8221; olur.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
           <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Administrator kimi aç' FontWeight='SemiBold'/><TextBlock Text='Proqramı Windows icazəsi ilə açır. &#8221;(administrator)&#8221; yazılan faylları yalnız belə silmək olur.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Axtarılacaq disk' FontWeight='SemiBold'/><TextBlock Text='Hansı diskin axtarılacağını seçin, sonra &#8221;Diski yoxla&#8221; basın.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
           <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='50 MB / 100 MB / 500 MB' FontWeight='SemiBold'/><TextBlock Text='Siyahıda yalnız bu ölçüdən böyük fayllar görünür.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
           <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Lazımsız faylları işarələ' FontWeight='SemiBold'/><TextBlock Text='Silinməsi təhlükəsiz olan fayllara və zibil səbətinə işarə qoyur. Özü heç nə silmir.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
           <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='İşarələri götür' FontWeight='SemiBold'/><TextBlock Text='Bütün işarələri ləğv edir.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
@@ -489,7 +494,7 @@ namespace DiskTemizle
         readonly List<Row> rows = new List<Row>();
         Action confirmed;
         readonly DispatcherTimer timer = new DispatcherTimer();
-        string shot, page = "clean";
+        string shot, page = "clean", drive = "";
 
         T Get<T>(string name) where T : class { return win.FindName(name) as T; }
 
@@ -551,13 +556,14 @@ namespace DiskTemizle
             foreach (string f in new string[] { "FAll", "FJunk", "FBig", "FCare" })
                 Get<RadioButton>(f).Checked += delegate { Filter(); };
             foreach (string m in new string[] { "Min50", "Min100", "Min500" })
-                Get<RadioButton>(m).Checked += delegate { if (!scanning && !deleting) Scan(); };
+                Get<RadioButton>(m).Checked += delegate { if (scanner != null && !scanning && !deleting) Scan(); };
 
             using (WindowsIdentity id = WindowsIdentity.GetCurrent())
                 if (new WindowsPrincipal(id).IsInRole(WindowsBuiltInRole.Administrator))
                     Get<Button>("Admin").Visibility = Visibility.Collapsed;
 
             SetupPages();
+            BuildDriveChips();
             timer.Interval = TimeSpan.FromMilliseconds(200);
             timer.Tick += delegate
             {
@@ -573,8 +579,12 @@ namespace DiskTemizle
                     if (page != "apps") SaveShot();
                     return;
                 }
-                Scan();
-                if (shot == null) CheckUpdate(false);
+                if (shot != null) { Scan(); return; }
+                // axtaris ozu baslamir: istifadeci duymeni basir
+                ShowDisks();
+                Get<Button>("Scan").Content = L.T("Diski yoxla");
+                Get<TextBlock>("Status").Text = L.T("Axtarışa başlamaq üçün \"Diski yoxla\" düyməsini basın");
+                CheckUpdate(false);
             };
             win.Closing += delegate(object s, CancelEventArgs e)
             {
@@ -587,6 +597,33 @@ namespace DiskTemizle
         void Click(string name, Action action)
         {
             Get<Button>(name).Click += delegate { action(); };
+        }
+
+        void BuildDriveChips()
+        {
+            List<string> roots = new List<string>();
+            roots.Add("");
+            foreach (DriveInfo d in Scanner.Drives()) roots.Add(d.RootDirectory.FullName);
+            foreach (string r in roots)
+            {
+                string root = r;
+                RadioButton chip = new RadioButton();
+                chip.Style = (Style)win.FindResource("Chip");
+                chip.GroupName = "drive";
+                chip.Content = root.Length == 0 ? L.T("Hamısı") : root.TrimEnd('\\');
+                chip.IsChecked = root.Length == 0;
+                chip.Checked += delegate
+                {
+                    drive = root;
+                    // kohne netice basqa diske aiddir: temizlenir, axtarisi istifadeci baslayir
+                    rows.Clear();
+                    Filter();
+                    UpdateSelected();
+                    Get<TextBlock>("Status").Text = L.T("Axtarışa başlamaq üçün \"Diski yoxla\" düyməsini basın");
+                    Get<Button>("Scan").Content = L.T("Diski yoxla");
+                };
+                Get<StackPanel>("DriveChips").Children.Add(chip);
+            }
         }
 
         void ShowDisks()
@@ -607,6 +644,7 @@ namespace DiskTemizle
 
         void SetBusy(bool busy)
         {
+            Get<StackPanel>("DriveChips").IsEnabled = !busy;
             Get<StackPanel>("Busy").Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
             foreach (string n in new string[] { "Safe", "None", "Open", "Delete" }) Get<Button>(n).IsEnabled = !busy;
             foreach (string n in new string[] { "Min50", "Min100", "Min500" }) Get<RadioButton>(n).IsEnabled = !busy;
@@ -618,6 +656,7 @@ namespace DiskTemizle
             rows.Clear();
             Filter();
             scanner = new Scanner();
+            scanner.OnlyDrive = drive;
             scanner.MinBytes = (Get<RadioButton>("Min50").IsChecked == true ? 50L : Get<RadioButton>("Min500").IsChecked == true ? 500L : 100L) << 20;
             scanning = true;
             SetBusy(true);
