@@ -1,3 +1,3 @@
-3.2.3
-CE75EE8D5CCF7A0F68231EC886B2F42EAD2529A3AFC62CC7C0FB76039665A9EC
-Quraşdırılmış proqramda yeniləmə sınağı.
+3.3.0
+C2A9B4264A54ADC82724579F361978FF63CC8F6E45DE1BAAC42C416938272465
+Yeni Qovluqlar bölməsi: qovluğu bütöv və ya içindəki faylları ayrıca silmək.

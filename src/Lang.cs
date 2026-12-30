@@ -89,6 +89,18 @@ namespace DiskTemizle
             A("Axtarılacaq disk:", "Disk to scan:", "Какой диск:");
             A("Axtarılacaq disk", "Disk to scan", "Выбор диска");
             A("Hansı diskin axtarılacağını seçin, sonra ”Diski yoxla” basın.", "Choose which disk to scan, then press “Scan disk”.", "Выберите диск и нажмите «Проверить диск».");
+            A("Qovluqlar", "Folders", "Папки");
+            A("Qovluqlar bölməsi", "Folders page", "Раздел «Папки»");
+            A("Disk seçin:", "Choose a disk:", "Выберите диск:");
+            A("Yuxarı qovluq", "Up one folder", "На уровень выше");
+            A("Yuxarıdan disk seçin", "Choose a disk above", "Выберите диск выше");
+            A("İçinə bax", "Open", "Открыть");
+            A("Fayl", "File", "Файл");
+            A("sistem qovluğu, silinmir", "system folder, cannot be deleted", "системная папка, не удаляется");
+            A("Qovluqlar oxunur...", "Reading folders...", "Чтение папок...");
+            A("Seçilənlər səbətə atılacaq. Qovluq içindəki hər şeylə birlikdə gedir.", "Selected items go to the Recycle Bin. A folder goes with everything inside it.", "Выбранное попадёт в корзину. Папка удаляется со всем содержимым.");
+            A("DİQQƏT: seçilənlər həmişəlik silinəcək! Qovluq içindəki hər şeylə birlikdə gedir.", "WARNING: selected items will be deleted permanently! A folder goes with everything inside it.", "ВНИМАНИЕ: выбранное удалится навсегда! Папка удаляется со всем содержимым.");
+            A("Diski seçin: qovluqlar ölçüsünə görə düzülür. Qovluğu bütöv işarələyin, ya da içinə girib ayrı faylları seçin.", "Pick a disk: folders are sorted by size. Check a whole folder, or open it and pick single files.", "Выберите диск: папки отсортированы по размеру. Отметьте папку целиком или откройте её и выберите файлы.");
             A("Disk Təmizləyici", "Disk Cleaner", "Очистка диска");
             A("Təmizləmə", "Cleanup", "Очистка");
             A("Proqramlar", "Programs", "Программы");

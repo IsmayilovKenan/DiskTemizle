@@ -21,7 +21,7 @@ namespace DiskTemizle
 
         void SetupPages()
         {
-            foreach (string n in new string[] { "NavClean", "NavApps", "NavAbout", "NavHelp" })
+            foreach (string n in new string[] { "NavClean", "NavFolders", "NavApps", "NavAbout", "NavHelp" })
                 Get<RadioButton>(n).Checked += delegate { ShowPage(); };
             Get<TextBox>("Search").TextChanged += delegate { FilterPrograms(); };
             Get<ListBox>("Programs").SelectionChanged += delegate { ShowSelected(); };
@@ -67,7 +67,9 @@ namespace DiskTemizle
             bool apps = Get<RadioButton>("NavApps").IsChecked == true;
             bool about = Get<RadioButton>("NavAbout").IsChecked == true;
             bool help = Get<RadioButton>("NavHelp").IsChecked == true;
-            Get<Grid>("CleanPage").Visibility = apps || about || help ? Visibility.Collapsed : Visibility.Visible;
+            bool folders = Get<RadioButton>("NavFolders").IsChecked == true;
+            Get<Grid>("FoldersPage").Visibility = folders ? Visibility.Visible : Visibility.Collapsed;
+            Get<Grid>("CleanPage").Visibility = folders || apps || about || help ? Visibility.Collapsed : Visibility.Visible;
             Get<DockPanel>("HelpPage").Visibility = help ? Visibility.Visible : Visibility.Collapsed;
             Get<Grid>("AppsPage").Visibility = apps ? Visibility.Visible : Visibility.Collapsed;
             Get<StackPanel>("AboutPage").Visibility = about ? Visibility.Visible : Visibility.Collapsed;

@@ -17,7 +17,7 @@ using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Disk Təmizləyici")]
 [assembly: AssemblyProduct("Disk Təmizləyici")]
-[assembly: AssemblyVersion("3.2.3.0")]
+[assembly: AssemblyVersion("3.3.0.0")]
 
 namespace DiskTemizle
 {
@@ -125,6 +125,7 @@ namespace DiskTemizle
                 <Setter TargetName='box' Property='BorderBrush' Value='#38BDF8'/>
                 <Setter TargetName='tick' Property='Visibility' Value='Visible'/>
               </Trigger>
+              <Trigger Property='IsEnabled' Value='False'><Setter TargetName='box' Property='Opacity' Value='0.25'/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -210,6 +211,7 @@ namespace DiskTemizle
             <Image x:Name='Logo' Width='92' Height='92' RenderOptions.BitmapScalingMode='HighQuality'/>
             <TextBlock Text='Disk Təmizləyici' FontSize='18' FontWeight='Bold' HorizontalAlignment='Center' Margin='0,10,0,22'/>
             <RadioButton x:Name='NavClean' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE74D;' Content='Təmizləmə' IsChecked='True'/>
+            <RadioButton x:Name='NavFolders' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE8B7;' Content='Qovluqlar'/>
             <RadioButton x:Name='NavApps' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE71D;' Content='Proqramlar'/>
             <RadioButton x:Name='NavAbout' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE713;' Content='Ayarlar'/>
             <RadioButton x:Name='NavHelp' GroupName='nav' Style='{StaticResource Nav}' Tag='&#xE897;' Content='Kömək'/>
@@ -331,6 +333,68 @@ namespace DiskTemizle
       </DockPanel>
     </Grid>
 
+    <Grid x:Name='FoldersPage' Margin='24,20' Visibility='Collapsed'>
+      <Grid.RowDefinitions>
+        <RowDefinition Height='Auto'/><RowDefinition Height='Auto'/><RowDefinition Height='*'/><RowDefinition Height='Auto'/>
+      </Grid.RowDefinitions>
+      <DockPanel>
+        <StackPanel DockPanel.Dock='Right' Orientation='Horizontal' VerticalAlignment='Center'>
+          <TextBlock Text='Disk seçin:' Foreground='#7C8AA5' VerticalAlignment='Center' Margin='0,0,10,0'/>
+          <StackPanel x:Name='FolderDrives' Orientation='Horizontal'/>
+        </StackPanel>
+        <TextBlock Text='Qovluqlar' FontSize='26' FontWeight='Bold'/>
+      </DockPanel>
+      <DockPanel Grid.Row='1' Margin='0,14,0,12'>
+        <Button DockPanel.Dock='Right' x:Name='FolderExplore' Content='Windows-da aç' Margin='0'/>
+        <Button DockPanel.Dock='Left' x:Name='FolderUp' Content='Yuxarı qovluq'/>
+        <TextBlock x:Name='FolderPath' Text='Yuxarıdan disk seçin' Foreground='#A9B6CC' VerticalAlignment='Center' TextTrimming='CharacterEllipsis' Margin='4,0,10,0'/>
+      </DockPanel>
+      <Border Grid.Row='2' Background='#1A2538' CornerRadius='14' Padding='6'>
+        <ListBox x:Name='FolderList' Background='Transparent' BorderThickness='0' Foreground='#E8EEF7' HorizontalContentAlignment='Stretch'>
+          <ListBox.ItemContainerStyle>
+            <Style TargetType='ListBoxItem'>
+              <Setter Property='Template'>
+                <Setter.Value>
+                  <ControlTemplate TargetType='ListBoxItem'>
+                    <Border x:Name='b' Background='Transparent' CornerRadius='10' Padding='12,7'><ContentPresenter/></Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='b' Property='Background' Value='#22304A'/></Trigger>
+                      <Trigger Property='IsSelected' Value='True'><Setter TargetName='b' Property='Background' Value='#2A3B59'/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width='40'/><ColumnDefinition Width='38'/><ColumnDefinition Width='*'/>
+                  <ColumnDefinition Width='110'/><ColumnDefinition Width='110'/>
+                </Grid.ColumnDefinitions>
+                <CheckBox IsChecked='{Binding Checked, Mode=TwoWay}' IsEnabled='{Binding CanCheck, Mode=OneWay}' VerticalAlignment='Center'/>
+                <TextBlock Grid.Column='1' Text='{Binding Glyph, Mode=OneWay}' FontFamily='Segoe MDL2 Assets' FontSize='20' Foreground='#38BDF8' VerticalAlignment='Center'/>
+                <StackPanel Grid.Column='2'>
+                  <TextBlock Text='{Binding Name, Mode=OneWay}' FontWeight='SemiBold' TextTrimming='CharacterEllipsis'/>
+                  <TextBlock Text='{Binding Note, Mode=OneWay}' FontSize='12' Foreground='#7C8AA5'/>
+                </StackPanel>
+                <TextBlock Grid.Column='3' Text='{Binding Size, Mode=OneWay}' FontWeight='Bold' HorizontalAlignment='Right' VerticalAlignment='Center'/>
+                <Button Grid.Column='4' Content='İçinə bax' Tag='{Binding}' Visibility='{Binding OpenVisible, Mode=OneWay}' Padding='12,5' Margin='14,0,0,0'/>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+      <DockPanel Grid.Row='3' Margin='0,16,0,0'>
+        <StackPanel DockPanel.Dock='Right' Orientation='Horizontal'>
+          <CheckBox x:Name='FolderToBin' IsChecked='True' Content='Silinənlər əvvəlcə səbətə getsin' Margin='0,0,18,0' VerticalAlignment='Center'/>
+          <Button x:Name='FolderDelete' Content='İşarələnənləri sil' Foreground='#FFFFFF' Background='#DC2626' FontWeight='Bold' MinWidth='170' Margin='0'/>
+        </StackPanel>
+        <TextBlock/>
+      </DockPanel>
+    </Grid>
+
     <Grid x:Name='AppsPage' Margin='24,20' Visibility='Collapsed'>
       <Grid.RowDefinitions>
         <RowDefinition Height='Auto'/><RowDefinition Height='*'/><RowDefinition Height='Auto'/>
@@ -415,6 +479,8 @@ namespace DiskTemizle
           <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Faylın yerini aç' FontWeight='SemiBold'/><TextBlock Text='Siyahıda kliklədiyiniz faylın olduğu qovluğu açır.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
           <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='İşarələnənləri sil' FontWeight='SemiBold'/><TextBlock Text='İşarə qoyduqlarınızı silir. Əvvəlcə sizdən soruşur.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
           <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Silinənlər əvvəlcə səbətə getsin' FontWeight='SemiBold'/><TextBlock Text='İşarəlidirsə, böyük faylları səbətdən geri qaytarmaq olar. Yer isə səbət boşaldılandan sonra açılır.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
+          <TextBlock Text='Qovluqlar bölməsi' FontSize='17' FontWeight='Bold' Foreground='#38BDF8' Margin='0,8,0,10'/>
+          <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='İçinə bax' FontWeight='SemiBold'/><TextBlock Text='Diski seçin: qovluqlar ölçüsünə görə düzülür. Qovluğu bütöv işarələyin, ya da içinə girib ayrı faylları seçin.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
           <TextBlock Text='Proqramlar bölməsi' FontSize='17' FontWeight='Bold' Foreground='#38BDF8' Margin='0,8,0,10'/>
           <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Proqramı sil' FontWeight='SemiBold'/><TextBlock Text='Seçdiyiniz proqramın öz silicisini açır. Silinəndən sonra qalıqları axtarır.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
           <Border Background='#1A2538' CornerRadius='10' Padding='16,11' Margin='0,0,0,8'><StackPanel><TextBlock Text='Qalıqlar pəncərəsi' FontWeight='SemiBold'/><TextBlock Text='Proqramdan qalan qovluq, qısayol və qeydləri göstərir. Yalnız işarəlilər silinir. Tanımadığınıza toxunmayın.' Foreground='#A9B6CC' TextWrapping='Wrap' Margin='0,3,0,0'/></StackPanel></Border>
@@ -501,7 +567,8 @@ namespace DiskTemizle
         public static string Format(long b)
         {
             if (b >= 1L << 30) return (b / (double)(1L << 30)).ToString("N2") + " GB";
-            return (b / (double)(1L << 20)).ToString("N0") + " MB";
+            if (b >= 1L << 20) return (b / (double)(1L << 20)).ToString("N0") + " MB";
+            return Math.Ceiling(b / 1024.0).ToString("N0") + " KB";
         }
 
         static Brush Hex(string c) { return (Brush)new BrushConverter().ConvertFromString(Prefs.Color(c)); }
@@ -563,6 +630,7 @@ namespace DiskTemizle
                     Get<Button>("Admin").Visibility = Visibility.Collapsed;
 
             SetupPages();
+            SetupFolders();
             BuildDriveChips();
             timer.Interval = TimeSpan.FromMilliseconds(200);
             timer.Tick += delegate
@@ -575,6 +643,7 @@ namespace DiskTemizle
                 if (page == "dlg") { Get<RadioButton>("NavApps").IsChecked = true; return; }
                 if (page != "clean")
                 {
+                    if (page == "folders") { Get<RadioButton>("NavFolders").IsChecked = true; OpenDrive(Scanner.Drives()[0].RootDirectory.FullName); return; }
                     Get<RadioButton>(page == "apps" ? "NavApps" : page == "help" ? "NavHelp" : "NavAbout").IsChecked = true;
                     if (page != "apps") SaveShot();
                     return;
